@@ -1,0 +1,4 @@
+STUVVION_ENVIRONMENT = PROD
+// "/$()/" evita que xcconfig interprete "//" como comentario. PROD rechaza HTTP en tiempo de ejecución.
+STUVVION_API_BASE_URL = https:/$()/api.stuvvion.com
+STUVGRAPH_API_BASE_URL = https:/$()/cms.stuvvion.com/v2

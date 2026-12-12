@@ -55,6 +55,26 @@ class SessionManager(
         }
     }
 
+    /** Entrada por SSO desde Manager con el código de un solo uso de `?code=`. */
+    suspend fun signInWithCode(code: String) {
+        if (code.isBlank()) { _state.value = SessionState.SignedOut("Falta el código de acceso"); return }
+        _state.value = SessionState.SigningIn
+        try {
+            store(auth.exchangeSsoCode(code))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AuthException) {
+            _state.value = SessionState.SignedOut(
+                when {
+                    e.status == 401 -> "El enlace de acceso no es válido o caducó. Vuelve a entrar desde Manager."
+                    else -> messageFor(e)
+                },
+            )
+        } catch (e: Exception) {
+            _state.value = SessionState.SignedOut("No se pudo iniciar sesión. Inténtalo de nuevo.")
+        }
+    }
+
     /** Token válido para Ktor; renueva antes de que caduque. */
     suspend fun currentTokens(): AuthTokens? {
         val tokens = cached ?: tokenStore.load()?.also { cached = it } ?: return null
@@ -82,7 +102,8 @@ class SessionManager(
             cached = null
             tokenStore.clear()
             _state.value = SessionState.SignedOut()
-            t?.accessToken
+            // Las sesiones de Studio (SSO) no tienen refresh ni sesión en Management que revocar.
+            t?.takeIf { it.refreshToken != null }?.accessToken
         }
         if (access != null) {
             try { auth.logout(access) } catch (e: CancellationException) { throw e } catch (_: Exception) { }

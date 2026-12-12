@@ -45,7 +45,7 @@ jobs:
       - name: Verify bundle
         run: |
           test -f webApp/dist/index.html
-          grep -q '/studio/assets/' webApp/dist/index.html
+          grep -q '"/assets/' webApp/dist/index.html
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:

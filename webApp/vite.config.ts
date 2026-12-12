@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 
-// El panel se publica en https://cms.stuvvion.com/studio/ (mismo origen que la API /v2): base '/studio/'.
+// El panel se publica en https://studio.stuvvion.com/{tenant} (dominio propio): base '/'.
 export default defineConfig({
   root: '.',
-  base: '/studio/',
+  base: '/',
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {

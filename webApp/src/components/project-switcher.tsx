@@ -5,6 +5,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useProject } from '@/hooks/use-project';
+import { tenantPath } from '@/lib/tenant';
 
 /** Cambia el proyecto activo (cabecera X-Project-Id de todas las llamadas). */
 export function ProjectSwitcher() {
@@ -26,7 +27,7 @@ export function ProjectSwitcher() {
                     <DropdownMenuContent className="min-w-56" align="start">
                         <DropdownMenuLabel>Proyectos de tu organización</DropdownMenuLabel>
                         {projects.map((p) => (
-                            <DropdownMenuItem key={p.id} onClick={() => { select(p.id); navigate('/'); }}>
+                            <DropdownMenuItem key={p.id} onClick={() => { select(p.id); navigate(tenantPath(p.attributes.slug)); }}>
                                 {p.id === current?.id ? <Check /> : <span className="size-4" />}
                                 <span className="truncate">{p.attributes.name}</span>
                             </DropdownMenuItem>

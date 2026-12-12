@@ -36,6 +36,9 @@ class SessionFacade internal constructor(internal val container: AppContainer) {
 
     fun signIn(email: String, password: String) { scope.launch { container.session.signIn(email, password) } }
 
+    /** Entrada desde Manager: canjea el `?code=` de studio.<dominio>/sso. */
+    fun signInWithCode(code: String) { scope.launch { container.session.signInWithCode(code) } }
+
     fun signOut() { scope.launch { container.signOut() } }
 
     /** Proyecto activo (UUID) que se envía como `X-Project-Id`; null = el que elija la API (el más antiguo). */

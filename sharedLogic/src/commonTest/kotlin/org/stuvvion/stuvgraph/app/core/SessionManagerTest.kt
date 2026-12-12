@@ -58,4 +58,20 @@ class SessionManagerTest {
         assertIs<SessionState.SignedOut>(m2.state.value)
         assertNull(store2.load())
     }
+
+    @Test
+    fun ssoCodeIsExchangedAtStuvgraphApiAndHasNoRefresh() = runTest {
+        var path = ""
+        val store = TokenStore(InMemorySecureStorage())
+        val m = manager(store) { req -> path = req.url.toString(); respond("""{"accessToken":"$ownerJwt","tokenType":"Bearer","expiresIn":28800}""", HttpStatusCode.OK, json) }
+        m.signInWithCode("codigo-de-un-solo-uso-123")
+        assertEquals("${testConfig.cmsBaseUrl}/api/v1/sso/exchange", path)
+        assertIs<SessionState.SignedIn>(m.state.value)
+        assertNull(store.load()!!.refreshToken)
+        assertEquals(1_000L + 28_800_000L, store.load()!!.expiresAtMs)
+
+        val bad = manager(TokenStore(InMemorySecureStorage())) { respond("""{"code":"invalid_code"}""", HttpStatusCode.Unauthorized, json) }
+        bad.signInWithCode("caducado-0000000000000")
+        assertTrue(assertIs<SessionState.SignedOut>(bad.state.value).message!!.contains("Manager"))
+    }
 }

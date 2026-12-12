@@ -9,11 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useProject } from '@/hooks/use-project';
 import { api } from '@/lib/api';
 import type { Doc, PageMeta } from '@/lib/types';
+import { useTo } from '@/lib/tenant';
 
 type Counts = Record<string, { total: number; drafts: number }>;
 
 /** Resumen del proyecto activo: entradas y borradores por tipo, idiomas y cómo consumir la API. */
 export default function Dashboard() {
+    const to = useTo();
     const { current, types, can } = useProject();
     const collections = types.filter((t) => t.kind !== 'COMPONENT');
     const [counts, setCounts] = useState<Counts>({});
@@ -44,7 +46,7 @@ export default function Dashboard() {
             {collections.length === 0 ? (
                 <Alert className="flex items-center justify-between gap-3">
                     <span>Este proyecto aún no tiene tipos de contenido. Empieza por definir uno (o deja que la IA lo proponga).</span>
-                    {can('content-types:create') && <Button asChild size="sm"><Link to="/content-types/new"><Plus />Crear tipo</Link></Button>}
+                    {can('content-types:create') && <Button asChild size="sm"><Link to={to('/content-types/new')}><Plus />Crear tipo</Link></Button>}
                 </Alert>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -59,7 +61,7 @@ export default function Dashboard() {
                                     <p className="text-3xl font-semibold">{counts[t.apiId]?.total ?? '…'}</p>
                                     <p className="text-xs text-muted-foreground">{counts[t.apiId] ? `${counts[t.apiId].drafts} borradores` : 'contando…'}</p>
                                 </div>
-                                <Button asChild size="sm" variant="outline"><Link to={`/content/${t.apiId}`}>Abrir</Link></Button>
+                                <Button asChild size="sm" variant="outline"><Link to={to(`/content/${t.apiId}`)}>Abrir</Link></Button>
                             </CardContent>
                         </Card>
                     ))}

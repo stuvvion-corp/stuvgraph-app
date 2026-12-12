@@ -1,0 +1,29 @@
+# Validación de cada PR: pruebas de sharedLogic (Node) y build web (tsc + Vite). Android/iOS se validan aparte.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Shared logic tests (Node) and JS library
+        run: |
+          chmod +x gradlew
+          ./gradlew :sharedLogic:jsNodeTest :sharedLogic:jsBrowserDevelopmentLibraryDistribution --console=plain
+      - name: Install workspaces
+        run: npm ci
+      - name: Build web app (tsc + vite)
+        run: npm run build

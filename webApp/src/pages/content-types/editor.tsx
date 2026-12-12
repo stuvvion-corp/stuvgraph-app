@@ -16,6 +16,7 @@ import { useApi } from '@/hooks/use-api';
 import { useProject } from '@/hooks/use-project';
 import { api, errorMessage } from '@/lib/api';
 import { FIELD_LABELS, FIELD_TYPES, type AiDraft, type ContentKind, type ContentModelProposal, type ContentType, type Doc, type FieldDef, type FieldType, type Res } from '@/lib/types';
+import { useTo } from '@/lib/tenant';
 
 const TEXTUAL: FieldType[] = ['TEXT', 'RICH_TEXT', 'MARKDOWN', 'SLUG', 'EMAIL', 'URL'];
 const NUMERIC: FieldType[] = ['INTEGER', 'NUMBER'];
@@ -125,6 +126,7 @@ function FieldRow({ f, index, count, types, readOnly, onChange, onMove, onRemove
 
 /** Crear o editar un tipo de contenido. Las reglas finales (nombres, referencias, componentes) las valida la API. */
 export default function ContentTypeEditor() {
+    const to = useTo();
     const { apiId } = useParams();
     const isNew = !apiId;
     const navigate = useNavigate();
@@ -169,7 +171,7 @@ export default function ContentTypeEditor() {
             else await api.put(`api/v1/content-types/${encodeURIComponent(apiId!)}`, body);
             await reloadTypes();
             toast.success('Tipo guardado');
-            if (isNew) navigate(`/content-types/${id.trim()}`, { replace: true }); else void reload();
+            if (isNew) navigate(to(`/content-types/${id.trim()}`), { replace: true }); else void reload();
         } catch (e) { setSaveError(errorMessage(e)); } finally { setBusy(false); }
     };
 

@@ -13,6 +13,7 @@ import { useProject } from '@/hooks/use-project';
 import { api } from '@/lib/api';
 import { parseLocales } from '@/lib/locales';
 import type { Doc, Project, Res } from '@/lib/types';
+import { tenantPath } from '@/lib/tenant';
 
 /** Proyectos de la organización: elegir el activo y crear nuevos (OWNER/ADMIN). Primer paso de una organización nueva. */
 export default function Projects() {
@@ -35,7 +36,7 @@ export default function Projects() {
         setName(''); setSlug('');
         // Cambiar el proyecto activo recarga la sesión y la lista (ProjectProvider); si ya era el activo, recarga a mano.
         if (current?.id === r.data.id) await reload(); else select(r.data.id);
-        navigate('/content-types');
+        navigate(tenantPath(r.data.attributes.slug, '/content-types'));
     };
 
     return (
@@ -69,7 +70,7 @@ export default function Projects() {
                                         <div className="flex flex-wrap gap-1">
                                             {p.attributes.locales.map((l) => <Badge key={l} variant={l === p.attributes.defaultLocale ? 'default' : 'outline'}>{l}</Badge>)}
                                         </div>
-                                        {!active && <Button size="sm" variant="outline" onClick={() => { select(p.id); navigate('/'); }}>Abrir</Button>}
+                                        {!active && <Button size="sm" variant="outline" onClick={() => { select(p.id); navigate(tenantPath(p.attributes.slug)); }}>Abrir</Button>}
                                     </CardContent>
                                 </Card>
                             );

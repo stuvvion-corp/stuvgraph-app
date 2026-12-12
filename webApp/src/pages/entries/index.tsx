@@ -12,11 +12,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useApi } from '@/hooks/use-api';
 import { useProject } from '@/hooks/use-project';
 import { entryTitle, formatDate, type Doc, type Entry, type PageMeta, type Res } from '@/lib/types';
+import { useTo } from '@/lib/tenant';
 
 const STATUSES = ['DRAFT', 'IN_REVIEW', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'];
 
 /** Listado de entradas de un tipo: búsqueda, estado, idioma y paginación (como el CMS PHP: page[number], filter[...]). */
 export default function Entries() {
+    const to = useTo();
     const { type: apiId } = useParams();
     const { types, current, can } = useProject();
     const navigate = useNavigate();
@@ -40,7 +42,7 @@ export default function Entries() {
     // Tipo único: se edita directamente su (única) entrada.
     if (type.kind === 'SINGLE' && data && !loading) {
         const first = data.data[0];
-        return <Navigate to={first ? `/content/${type.apiId}/${first.id}` : `/content/${type.apiId}/new`} replace />;
+        return <Navigate to={to(first ? `/content/${type.apiId}/${first.id}` : `/content/${type.apiId}/new`)} replace />;
     }
 
     return (
@@ -48,7 +50,7 @@ export default function Entries() {
             <PageHeader
                 title={type.name}
                 description={type.description ?? undefined}
-                actions={can('entries:create') && <Button onClick={() => navigate(`/content/${type.apiId}/new`)}><Plus />Nueva entrada</Button>}
+                actions={can('entries:create') && <Button onClick={() => navigate(to(`/content/${type.apiId}/new`))}><Plus />Nueva entrada</Button>}
             />
             <div className="grid gap-2 sm:grid-cols-[1fr_200px_160px]">
                 <div className="relative"><Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" /><Input className="pl-8" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Buscar" /></div>
@@ -69,7 +71,7 @@ export default function Entries() {
                             <TableBody>
                                 {data!.data.map((e) => (
                                     <TableRow key={e.id}>
-                                        <TableCell><Link className="font-medium underline-offset-4 hover:underline" to={`/content/${type.apiId}/${e.id}${locale ? `?locale=${locale}` : ''}`}>{entryTitle(e.attributes, type)}</Link></TableCell>
+                                        <TableCell><Link className="font-medium underline-offset-4 hover:underline" to={to(`/content/${type.apiId}/${e.id}${locale ? `?locale=${locale}` : ''}`)}>{entryTitle(e.attributes, type)}</Link></TableCell>
                                         <TableCell className="font-mono text-xs">{e.attributes.slug ?? '—'}</TableCell>
                                         <TableCell><StatusBadge value={e.attributes.status} /></TableCell>
                                         <TableCell className="text-muted-foreground">{formatDate(e.attributes.updatedAt)}</TableCell>

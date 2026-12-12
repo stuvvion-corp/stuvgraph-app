@@ -20,6 +20,11 @@ import org.stuvvion.stuvgraph.app.core.time.nowMillis
 @Serializable private class RefreshBody(val refreshToken: String)
 @Serializable private class EmailBody(val email: String)
 @Serializable private class ResetBody(val token: String, val newPassword: String)
+@Serializable private class CodeBody(val code: String)
+
+/** Sesión de Studio emitida por stuvgraph-api al canjear el código de Manager (sin refresh). */
+@Serializable
+private class SsoAnswer(val accessToken: String, val expiresIn: Long)
 
 /** Respuesta de token del portal de clientes de Management (`expiresInSeconds`; se acepta `expiresIn`). */
 @Serializable
@@ -62,6 +67,15 @@ class AuthApi(
         send(url("reset-password"), ResetBody(token.trim(), newPassword))
     }
 
+    /**
+     * Entrada desde Manager ("Abrir" StuvGraph o "Entrar con Stuvvion"): stuvgraph-api canjea el código de un solo uso en
+     * Management y devuelve una sesión de Studio. No hay refresh: al caducar se vuelve a entrar por Manager.
+     */
+    suspend fun exchangeSsoCode(code: String): AuthTokens {
+        val r = send("${config.cmsBaseUrl}/api/v1/sso/exchange", CodeBody(code.trim())).body<SsoAnswer>()
+        return AuthTokens(r.accessToken, null, now() + r.expiresIn * 1000)
+    }
+
     private fun tokens(r: TokenAnswer): AuthTokens =
         AuthTokens(r.accessToken, r.refreshToken, now() + (r.expiresInSeconds ?: r.expiresIn ?: 300) * 1000)
 
@@ -76,6 +90,7 @@ class AuthApi(
                     is RefreshBody -> setBody(payload)
                     is EmailBody -> setBody(payload)
                     is ResetBody -> setBody(payload)
+                    is CodeBody -> setBody(payload)
                     else -> error("unsupported payload")
                 }
             }

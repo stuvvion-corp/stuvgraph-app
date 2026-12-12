@@ -7,7 +7,7 @@ apps nativas.
 | Módulo | Contenido |
 |---|---|
 | `sharedLogic` | KMP (Android, iOS, JS): login contra Management (portal de clientes), sesión con refresh serializado, almacenamiento seguro por plataforma, cliente Ktor de stuvgraph-api con `X-Project-Id` del proyecto activo, DTOs y pruebas. |
-| `webApp` | SPA React 18 + Vite 7 + Tailwind 4 + shadcn/ui sobre la librería Kotlin/JS. Se publica en `https://cms.stuvvion.com/studio/`. |
+| `webApp` | SPA React 18 + Vite 7 + Tailwind 4 + shadcn/ui sobre la librería Kotlin/JS. Se publica en `https://studio.stuvvion.com/{tenant}` ({tenant} = slug del proyecto). |
 | `sharedUI` · `androidApp` | Compose (Android): login, proyectos, contenido en lectura. |
 | `iosApp` | SwiftUI sobre el framework `SharedLogic`: login, proyectos, contenido en lectura. |
 
@@ -26,7 +26,7 @@ Requisitos: JDK 17+, Node 22, Android Studio, Xcode 16+ (macOS).
 ```bash
 # Management en http://localhost:8080 (CORS con http://localhost:8082) y stuvgraph-api en http://localhost:8090 (PORT=8090,
 # GRAPH_CORS_ALLOWED_ORIGINS=http://localhost:8082)
-npm run build:shared && npm install && npm run start     # Web → http://localhost:8082/studio/
+npm run build:shared && npm install && npm run start     # Web → http://localhost:8082/
 ./gradlew :sharedLogic:jsNodeTest                         # pruebas de sharedLogic
 ./gradlew :androidApp:assembleDevDebug                    # Android (emulador: 10.0.2.2:8080 y :8090)
 open iosApp/iosApp.xcodeproj                               # iOS (esquema Dev)

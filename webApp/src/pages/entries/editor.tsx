@@ -21,6 +21,7 @@ import { useApi } from '@/hooks/use-api';
 import { useProject } from '@/hooks/use-project';
 import { api, errorMessage } from '@/lib/api';
 import { entryTitle, formatDate, type Doc, type Entry, type EntryVersion, type Res, type Values } from '@/lib/types';
+import { useTo } from '@/lib/tenant';
 
 const TEXTY = ['TEXT', 'RICH_TEXT', 'MARKDOWN'];
 
@@ -29,6 +30,7 @@ const TEXTY = ['TEXT', 'RICH_TEXT', 'MARKDOWN'];
  * programación, historial de versiones y asistente de IA.
  */
 export default function EntryEditor() {
+    const to = useTo();
     const { type: apiId, id } = useParams();
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
@@ -74,7 +76,7 @@ export default function EntryEditor() {
                 const r = await api.post<Doc<Res<Entry>>>(`api/v1/entries/${type.apiId}`, body, locale);
                 toast.success('Entrada creada');
                 setDirty(false);
-                navigate(`/content/${type.apiId}/${r.data.id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`, { replace: true });
+                navigate(to(`/content/${type.apiId}/${r.data.id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`), { replace: true });
             } else {
                 await api.patch(`api/v1/entries/${type.apiId}/${id}`, { ...body, version: entry?.version }, locale);
                 toast.success('Guardado');
@@ -172,7 +174,7 @@ export default function EntryEditor() {
                 <Field label="Fecha y hora"><Input type="datetime-local" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)} /></Field>
             </FormDialog>
             <ConfirmDialog open={deleteOpen} onOpenChange={setDeleteOpen} title="Eliminar entrada" description="La entrada deja de estar disponible en la API en todos los idiomas." confirmLabel="Eliminar" destructive
-                onConfirm={async () => { await api.del(`api/v1/entries/${apiId}/${id}`); toast.success('Entrada eliminada'); navigate(`/content/${apiId}`, { replace: true }); }} />
+                onConfirm={async () => { await api.del(`api/v1/entries/${apiId}/${id}`); toast.success('Entrada eliminada'); navigate(to(`/content/${apiId}`), { replace: true }); }} />
             {!isNew && <VersionsSheet open={historyOpen} onOpenChange={setHistoryOpen} apiId={type.apiId} id={id!} canRestore={can('entries:update')} onRestored={reload} />}
         </div>
     );

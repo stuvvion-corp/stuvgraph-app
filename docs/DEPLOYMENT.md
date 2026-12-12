@@ -1,25 +1,16 @@
 # Despliegue de StuvGraph Studio
 
-## Arquitectura
-- Panel web: contenedor `stuvgraph-app` (nginx, puerto 8080) detrás del Nginx del servidor en `https://cms.stuvvion.com/studio/`.
-- API: `stuvgraph-api` en `https://cms.stuvvion.com/v2/` (mismo origen que el panel: sin CORS para la API de contenido).
-- Login: Management `https://api.stuvvion.com/api/v1/tenant/auth/*` (origen distinto: Management debe permitir CORS desde `https://cms.stuvvion.com`).
-- Medios: el navegador sube directo al bucket S3 de medios con URL firmada (el bucket necesita CORS `PUT` desde `https://cms.stuvvion.com`).
-- La CSP del Nginx del servidor para `/studio/` debe permitir `connect-src 'self' https://api.stuvvion.com https://<bucket>.s3.us-east-1.amazonaws.com` e `img-src 'self' data: https://*.amazonaws.com`.
-
-Todo lo de infraestructura (repositorio ECR, OIDC, compose, Nginx, CORS del bucket, `deploy.sh`) vive en `stuvvion-infra`.
-
-## Flujo de publicación
-1. Merge a `main`.
-2. Tag: `git tag v0.1.0 && git push origin v0.1.0`.
-3. `.github/workflows/deploy.yml`: pruebas de sharedLogic, build web, imagen `stuvvion/stuvgraph-app:0.1.0` (arm64) en ECR, `deploy.sh stuvgraph-app 0.1.0` por SSM.
-
-Variables del repositorio (Settings → Secrets and variables → Actions → Variables), las mismas que manager:
-`AWS_DEPLOY_ROLE_ARN`, `APP_INSTANCE_ID`.
-
-## Android
-`./gradlew :androidApp:bundleProdRelease -Pstuvvion.release.storeFile=... -Pstuvvion.release.storePassword=... -Pstuvvion.release.keyAlias=... -Pstuvvion.release.keyPassword=...`
-PROD usa `https://api.stuvvion.com` y `https://cms.stuvvion.com/v2` por defecto (se pueden sobrescribir con `-Pstuvvion.prod.managementBaseUrl` / `-Pstuvvion.prod.cmsBaseUrl`).
-
-## iOS
-`iosApp/Configuration/Config.xcconfig` incluye el ambiente (`Environments/Dev|Qa|Prod.xcconfig`). Para publicar: incluir `Prod.xcconfig`, poner `TEAM_ID`, Product → Archive.
+- Panel web: contenedor `stuvgraph-app` (nginx, puerto 8080) detrás del Nginx del servidor en `https://studio.stuvvion.com/`.
+- Multitenant por ruta: `https://studio.stuvvion.com/{tenant}/…`, donde `{tenant}` es el slug del proyecto (el "team" del CMS PHP).
+  Rutas reservadas: `/login`, `/sso`, `/projects`, `/forgot-password`, `/reset-password`, `/assets`, `/brand`.
+- API: `https://cms.stuvvion.com/v2` (stuvgraph-api, otro origen). `GRAPH_CORS_ALLOWED_ORIGINS` debe incluir `https://studio.stuvvion.com`.
+- Login, dos entradas con la misma cuenta de cliente de Management:
+  1. Formulario propio → `POST https://api.stuvvion.com/api/v1/tenant/auth/login` (`CORS_ALLOWED_ORIGINS` de management-api con `https://studio.stuvvion.com`).
+  2. "Entrar con mi cuenta de Stuvvion" o "Abrir" en Manager → `https://manager.stuvvion.com/apps/stuvgraph/open?state=…` →
+     `https://studio.stuvvion.com/sso?code=…` → stuvgraph-api `POST /api/v1/sso/exchange` (canjea en Management) → sesión de Studio de 8 h.
+     Management: `TENANT_LAUNCH_STUVGRAPH_URL=https://studio.stuvvion.com/sso`.
+- Sesión en `sessionStorage` de la pestaña: F5 la conserva; 30 min sin actividad la cierran.
+- CSP del Nginx del servidor para Studio: `connect-src 'self' https://api.stuvvion.com https://cms.stuvvion.com https://*.s3.us-east-1.amazonaws.com https://*.s3.amazonaws.com`.
+- Media: subida directa a S3 con URL prefirmada; el CORS del bucket debe incluir `https://studio.stuvvion.com`.
+- Publicación: tag `v*` → `deploy.yml` (OIDC, ECR `stuvvion/stuvgraph-app`, SSM `deploy.sh stuvgraph-app <tag>`).
+  Guía completa paso a paso: `stuvvion-infra/servidor-app/STUVGRAPH-API-DESPLIEGUE.md`.

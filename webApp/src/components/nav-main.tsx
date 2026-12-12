@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 
-export type NavItem = { title: string; to: string; icon: LucideIcon };
+export type NavItem = { title: string; to: string; icon: LucideIcon; exact?: boolean };
 
 export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
     const { pathname } = useLocation();
@@ -12,7 +12,7 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => {
-                    const active = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                    const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
                     return (
                         <SidebarMenuItem key={item.to}>
                             <SidebarMenuButton asChild isActive={active} tooltip={{ children: item.title }}>

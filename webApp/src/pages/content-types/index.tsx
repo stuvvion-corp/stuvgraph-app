@@ -1,4 +1,7 @@
-import { Plus } from 'lucide-react';
+import { LayoutTemplate, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { TemplatePicker } from '@/components/onboarding/template-picker';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -13,12 +16,13 @@ import { useTo } from '@/lib/tenant';
 export default function ContentTypes() {
     const to = useTo();
     const { types, can } = useProject();
+    const [onboarding, setOnboarding] = useState(false);
     return (
         <div className="grid gap-6">
             <PageHeader
                 title="Tipos de contenido"
                 description="Define la estructura de tu contenido: campos, validaciones, relaciones, componentes y zonas dinámicas."
-                actions={can('content-types:create') && <Button asChild><Link to={to('/content-types/new')}><Plus />Nuevo tipo</Link></Button>}
+                actions={can('content-types:create') && <div className="flex gap-2"><Button variant="outline" onClick={() => setOnboarding(true)}><LayoutTemplate />Usar plantilla</Button><Button asChild><Link to={to('/content-types/new')}><Plus />Nuevo tipo</Link></Button></div>}
             />
             {types.length === 0 ? <Alert>Todavía no hay tipos de contenido.</Alert> : (
                 <div className="glass-table">
@@ -38,6 +42,12 @@ export default function ContentTypes() {
                     </Table>
                 </div>
             )}
+            <Dialog open={onboarding} onOpenChange={setOnboarding}>
+                <DialogContent className="max-w-4xl p-0 sm:max-w-4xl">
+                    <DialogTitle className="sr-only">Usar plantilla</DialogTitle>
+                    <TemplatePicker onDone={() => setOnboarding(false)} />
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

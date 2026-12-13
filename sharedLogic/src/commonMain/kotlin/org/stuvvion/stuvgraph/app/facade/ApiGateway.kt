@@ -29,7 +29,7 @@ internal class ApiGatewayCore(private val container: AppContainer) {
             if (body != null) setBody(TextContent(body, ContentType.Application.Json))
         }
         if (response.status.isSuccess()) ApiResponse(response.status.value, response.bodyAsText(), null)
-        else ApiResponse(response.status.value, "", response.toApiError().message)
+        else { val text = runCatching { response.bodyAsText() }.getOrDefault(""); ApiResponse(response.status.value, text, response.toApiError().message) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {

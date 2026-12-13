@@ -1,21 +1,23 @@
-import type { ReactNode } from 'react';
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader, type Crumb } from '@/components/app-sidebar-header';
-import { Ambient } from '@/components/glass';
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { PageHeaderSlotProvider } from '@/components/page-header-slot';
+import type { AppLayoutProps } from '@/types';
 
-export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: Crumb[] }) {
+export default function AppSidebarLayout({
+    children,
+    breadcrumbs = [],
+    headerTitle = false,
+}: AppLayoutProps) {
     return (
-        <AppShell>
-            <Ambient />
+        <AppShell variant="sidebar">
             <AppSidebar />
-            {/* isolate: The orbs (-z-10) are positioned at the bottom of the container, beneath all the other contents. */}
-            <AppContent variant="sidebar" className="no-scrollbar relative isolate overflow-x-clip bg-transparent!">
+            {/* overflow-x-clip (no hidden): hidden crea un scroll container y rompe el header sticky */}
+            <AppContent variant="sidebar" className="overflow-x-clip no-scrollbar">
                 <PageHeaderSlotProvider>
-                    <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                    <div className="mx-auto flex w-full flex-1 flex-col gap-6 p-4 sm:p-6">{children}</div>
+                    <AppSidebarHeader breadcrumbs={breadcrumbs} title={headerTitle} />
+                    {children}
                 </PageHeaderSlotProvider>
             </AppContent>
         </AppShell>

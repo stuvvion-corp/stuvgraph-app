@@ -36,9 +36,9 @@ export function DataTable<TData, TValue>({ columns, data, meta, emptyState }: Da
     });
 
     return (
-        <div className="glass-table">
+        <div className="overflow-hidden rounded-lg border">
             <Table>
-                <TableHeader className="sticky top-0 z-10 bg-transparent">
+                <TableHeader className="sticky top-0 z-10 bg-sidebar">
                     {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id} >
                             {headerGroup.headers.map((header) => (

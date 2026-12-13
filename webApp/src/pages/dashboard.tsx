@@ -1,84 +1,77 @@
-import { FileText, Layers } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PageHeader } from '@/components/shared/page-header';
-import { TemplatePicker } from '@/components/onboarding/template-picker';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useProject } from '@/hooks/use-project';
-import { api } from '@/lib/api';
-import type { Doc, PageMeta } from '@/lib/types';
-import { useTo } from '@/lib/tenant';
+import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
+import { AdminView } from '@/components/dashboard/admin-view';
+import type { PlatformProps } from '@/components/dashboard/admin-view';
+import { TenantView } from '@/components/dashboard/tenant-view';
+import type { TenantProps } from '@/components/dashboard/tenant-view';
+import { Ambient, Segmented } from '@/components/glass';
+import { HeaderActions } from '@/components/page-header-slot';
+import { cn } from '@/lib/utils';
+import { dashboard } from '@/routes';
 
-type Counts = Record<string, { total: number; drafts: number }>;
+const PERIODS = ['1h', '24h', '7d', '14d', '30d'] as const;
+type Period = (typeof PERIODS)[number];
 
-/** Resumen del proyecto activo: entradas y borradores por tipo, idiomas y cómo consumir la API. */
-export default function Dashboard() {
-    const to = useTo();
-    const { current, types } = useProject();
-    const collections = types.filter((t) => t.kind !== 'COMPONENT');
-    const [counts, setCounts] = useState<Counts>({});
+/**
+ * El backend decide la vista con `scope`:
+ *  - 'tenant'   → usuarios de un equipo
+ *  - 'platform' → super admin (nunca debe recibir datos de un solo equipo)
+ */
+type Props = TenantProps | PlatformProps;
 
-    useEffect(() => {
-        let alive = true;
-        (async () => {
-            const out: Counts = {};
-            await Promise.all(collections.map(async (t) => {
-                const total = async (status?: string) => {
-                    try {
-                        const r = await api.get<Doc<unknown[]>>(`api/v1/entries/${encodeURIComponent(t.apiId)}`, { 'page[size]': 1, 'filter[status]': status });
-                        return (r.meta?.page as PageMeta | undefined)?.total ?? 0;
-                    } catch { return 0; }
-                };
-                out[t.apiId] = { total: await total(), drafts: await total('DRAFT') };
-            }));
-            if (alive) setCounts(out);
-        })();
-        return () => { alive = false; };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [types]);
+export default function Dashboard(props: Props) {
+    const [busy, setBusy] = useState(false);
+    const isPlatform = props.scope === 'platform';
 
-    const apiBase = import.meta.env.VITE_STUVGRAPH_API_BASE_URL;
+    const go = (p: Period) =>
+        router.get(
+            window.location.pathname,
+            { period: p },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            },
+        );
+
     return (
-        <div className="grid gap-6">
-            <PageHeader title={current?.attributes.name ?? 'Proyecto'} description="Resumen del contenido del proyecto activo." />
-            {collections.length === 0 ? (
-                <TemplatePicker />
-            ) : (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {collections.map((t) => (
-                        <Card key={t.apiId}>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><FileText className="size-4" />{t.name}</CardTitle>
-                                <CardDescription className="font-mono text-xs">{t.apiId}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="flex items-end justify-between gap-2">
-                                <div>
-                                    <p className="text-3xl font-semibold">{counts[t.apiId]?.total ?? '…'}</p>
-                                    <p className="text-xs text-muted-foreground">{counts[t.apiId] ? `${counts[t.apiId].drafts} borradores` : 'contando…'}</p>
-                                </div>
-                                <Button asChild size="sm" variant="outline"><Link to={to(`/content/${t.apiId}`)}>Abrir</Link></Button>
-                            </CardContent>
-                        </Card>
-                    ))}
+        <>
+            <Head title={isPlatform ? 'Platform dashboard' : 'Dashboard'} />
+            {/* -mt/pt = alto del header fijo: el fondo ambiental arranca detrás de él, sin corte */}
+            <div className="relative isolate -mt-[76px] min-h-full pt-[76px]">
+                <Ambient tone={isPlatform ? 'platform' : 'tenant'} />
+
+                <div className="mx-auto max-w-[1400px] space-y-6 p-6 pt-10 lg:p-8 lg:pt-12">
+                    <HeaderActions>
+                        <Segmented label="Time period" value={props.period as Period} options={PERIODS} onChange={go} />
+                    </HeaderActions>
+
+                    <div aria-busy={busy} className={cn('transition-opacity duration-300', busy && 'opacity-60')}>
+                        {props.scope === 'platform' ? <AdminView {...props} /> : <TenantView {...props} />}
+                    </div>
                 </div>
-            )}
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Card>
-                    <CardHeader><CardTitle>Idiomas</CardTitle><CardDescription>El principal se usa cuando falta una traducción.</CardDescription></CardHeader>
-                    <CardContent className="flex flex-wrap gap-1">
-                        {current?.attributes.locales.map((l) => <Badge key={l} variant={l === current.attributes.defaultLocale ? 'default' : 'outline'}>{l}</Badge>)}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader><CardTitle className="flex items-center gap-2"><Layers className="size-4" />Consumir el contenido</CardTitle><CardDescription>Con una clave API (Configuración → Claves API) y la cabecera Authorization: Bearer.</CardDescription></CardHeader>
-                    <CardContent className="grid gap-1 font-mono text-xs">
-                        <span>REST: {apiBase}/api/v1/entries/&lt;tipo&gt;</span>
-                        <span>GraphQL: {apiBase}/graphql</span>
-                    </CardContent>
-                </Card>
             </div>
-        </div>
+        </>
     );
 }
+
+/**
+ * El título, el rastro y el periodo viven en el header fijo del layout.
+ * `headerTitle` convierte el último breadcrumb en el título de la página.
+ */
+Dashboard.layout = (props: { currentTeam?: { slug: string } | null; scope?: string }) => {
+    const home = props.currentTeam ? dashboard(props.currentTeam.slug) : '/';
+
+    return {
+        headerTitle: true,
+        breadcrumbs:
+            props.scope === 'platform'
+                ? [
+                    { title: 'Platform', href: '/platform' },
+                    { title: 'Dashboard', href: '/platform' },
+                ]
+                : [{ title: 'Dashboard', href: home }],
+    };
+};

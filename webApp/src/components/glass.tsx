@@ -25,7 +25,7 @@ const smooth = (p: Pt[]) =>
         return `${d} C${cx},${py} ${cx},${y} ${x},${y}`;
     }, '');
 
-/* ───────────── surfaces ───────────── */
+/* ───────────── superficies ───────────── */
 
 export function Glass({
     as: Tag = 'div',
@@ -39,7 +39,7 @@ export function Glass({
     return <Tag className={cn('glass', className)}>{children}</Tag>;
 }
 
-/** Section with icon + title, like Nightwatch blocks */
+/** Sección con icono + título, como los bloques de Nightwatch */
 export function Panel({
     icon,
     title,
@@ -126,7 +126,7 @@ export function Empty({ children, icon }: { children: ReactNode; icon?: ReactNod
     );
 }
 
-/* ───────────── meter ───────────── */
+/* ───────────── medidor ───────────── */
 
 export function Meter({ used, limit, format = num }: { used: number; limit: number | null; format?: (n: number) => string }) {
     if (limit === null) return <p className="text-xs text-muted-foreground">Unlimited on your plan</p>;
@@ -147,7 +147,7 @@ export function Meter({ used, limit, format = num }: { used: number; limit: numb
     );
 }
 
-/* ───────────── graphs ───────────── */
+/* ───────────── gráficas ───────────── */
 
 export function Spark({ values, color = 'var(--ok)', className }: { values: number[]; color?: string; className?: string }) {
     const id = useId().replace(/:/g, '');
@@ -178,7 +178,7 @@ export interface AreaSeries {
     values: number[];
 }
 
-/** Stacked area with crosshair and glass tooltip. First series = bottom layer. */
+/** Área apilada con crosshair y tooltip de cristal. Primera serie = capa inferior. */
 export function StackedArea({
     labels,
     series,
@@ -286,7 +286,7 @@ export function StackedArea({
     );
 }
 
-/** Segmented horizontal bar  */
+/** Barra horizontal segmentada (distribución de planes, etc.) */
 export function SegmentBar({ parts }: { parts: { label: string; value: number; color: string }[] }) {
     const total = parts.reduce((s, p) => s + p.value, 0) || 1;
     return (
@@ -303,7 +303,7 @@ export function SegmentBar({ parts }: { parts: { label: string; value: number; c
     );
 }
 
-/* ───────────── segmented selector ───────────── */
+/* ───────────── selector segmentado ───────────── */
 
 export function Segmented<T extends string>({
     value,
@@ -350,15 +350,18 @@ export function Segmented<T extends string>({
     );
 }
 
-/* ───────────── ambient background ───────────── */
+/* ───────────── fondo ambiente (lo que el cristal refracta) ───────────── */
 
-export function Ambient() {
+export function Ambient({ tone }: { tone: 'tenant' | 'platform' }) {
+    const orbs =
+        tone === 'tenant'
+            ? ['oklch(0.62 0.17 160 / .30)', 'oklch(0.55 0.18 250 / .24)', 'oklch(0.62 0.15 195 / .18)']
+            : ['oklch(0.58 0.22 295 / .34)', 'oklch(0.74 0.17 65 / .22)', 'oklch(0.58 0.2 340 / .2)'];
     return (
-        <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, var(--ambient-wash), transparent 60%)' }} />
-            <div className="absolute -left-40 -top-40 size-[640px] rounded-full blur-[140px]" style={{ background: 'var(--orb-1)' }} />
-            <div className="absolute -right-40 top-1/4 size-[560px] rounded-full blur-[140px]" style={{ background: 'var(--orb-2)' }} />
-            <div className="absolute bottom-[-200px] left-1/3 size-[560px] rounded-full blur-[150px]" style={{ background: 'var(--orb-3)' }} />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]">
+            <div className="absolute -left-40 -top-32 size-[560px] rounded-full blur-[120px]" style={{ background: orbs[0] }} />
+            <div className="absolute -right-32 top-24 size-[520px] rounded-full blur-[120px]" style={{ background: orbs[1] }} />
+            <div className="absolute left-1/3 top-[520px] size-[480px] rounded-full blur-[130px]" style={{ background: orbs[2] }} />
         </div>
     );
 }

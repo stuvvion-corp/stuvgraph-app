@@ -1,0 +1,10 @@
+import { route } from '@/wayfinder';
+export const generate = route('post', '/{current_team}/system/permissions/generate');
+export const index = route('get', '/{current_team}/system/permissions');
+export const create = route('get', '/{current_team}/system/permissions/create');
+export const store = route('post', '/{current_team}/system/permissions');
+export const show = route('get', '/{current_team}/system/permissions/{permission}');
+export const edit = route('get', '/{current_team}/system/permissions/{permission}/edit');
+export const update = route('put', '/{current_team}/system/permissions/{permission}');
+export const destroy = route('delete', '/{current_team}/system/permissions/{permission}');
+export default { create, destroy, edit, generate, index, show, store, update };

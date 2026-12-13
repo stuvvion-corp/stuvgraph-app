@@ -4,7 +4,7 @@
  * modo lectura y las altas o cambios llevan al portal.
  */
 import { api } from '@/platform/api';
-import { selectProject } from '@/platform/session';
+import { selectProject, session } from '@/platform/session';
 import { currentProject, invalidate, me, personEmail, personName, permissionsOf, projects, settings, teamOf, types } from '../context';
 import { countOf, ensureBase, isGroup, listAll, saveGroup, slugify, type TypeWithMeta } from '../content';
 import { back, fail, json, page, redirect, route, toast } from '../server';
@@ -95,6 +95,12 @@ export async function needsOnboarding(): Promise<boolean> {
     }
     return true;
 }
+
+// Cerrar sesión: borra los tokens de la pestaña y vuelve al login (el Laravel original lo hacía con POST /logout).
+route('post', '/logout', () => {
+    session.signOut();
+    return redirect('/login');
+});
 
 route('get', '/onboarding', async () => {
     const s = await me();

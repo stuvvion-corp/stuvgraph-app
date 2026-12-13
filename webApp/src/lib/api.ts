@@ -1,50 +1,43 @@
-import { gateway } from './session';
+/**
+ * Cliente con la forma de axios que usaban las pantallas del CMS. Las URLs del panel se atienden en el servidor del
+ * navegador (src/backend), que habla con la API de StuvGraph con la sesión del Studio.
+ */
+import { call, type Method } from '@/backend/server';
 
-export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
+export class HttpError extends Error {
+    constructor(public response: { status: number; data: any }) {
+        super((response.data as { message?: string })?.message ?? `HTTP ${response.status}`);
+    }
 }
 
-type Query = Record<string, string | number | undefined | null>;
-
-export function withQuery(path: string, query?: Query): string {
-  if (!query) return path;
-  const qs = new URLSearchParams();
-  Object.entries(query).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
-  });
-  const s = qs.toString();
-  return s ? `${path}?${s}` : path;
+async function request<T = any>(method: Method, url: string, data?: unknown, config?: { params?: Record<string, unknown> }) {
+    let target = url;
+    if (config?.params) {
+        const u = new URL(url, window.location.origin);
+        Object.entries(config.params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v)); });
+        target = u.pathname + u.search;
+    }
+    const res = await call(method, target, data);
+    if (res.status >= 400) throw new HttpError({ status: res.status, data: res.body });
+    return { status: res.status, data: res.body as T };
 }
 
-/** Errores HTTP con mensaje claro en español (el detalle técnico del backend se conserva al final). */
-function friendly(status: number, message: string | null | undefined): string {
-  const detail = message ?? '';
-  if (status === 0) return 'No se puede conectar con el servidor. Revisa tu conexión.';
-  if (status === 401) return 'Tu sesión no es válida para este proyecto. Vuelve a iniciar sesión o elige otro proyecto.';
-  if (status === 402) return `Tu plan no incluye esta función. ${detail}`.trim();
-  if (status === 403) return `No tienes permiso para esta acción. ${detail}`.trim();
-  if (status === 404) return `No encontrado. ${detail}`.trim();
-  if (status === 409) return `Conflicto: ${detail || 'alguien guardó antes que tú; recarga y vuelve a intentarlo.'}`;
-  if (status === 422) return `Revisa los datos: ${detail}`;
-  if (status === 429) return 'Has alcanzado el límite de uso. Espera un momento.';
-  if (status >= 500) return 'El servicio no está disponible. Inténtalo más tarde.';
-  return detail || `Error HTTP ${status}`;
-}
-
-async function request<T>(method: string, path: string, body?: unknown, locale?: string): Promise<T> {
-  const res = await gateway.request(method, path, body === undefined ? null : JSON.stringify(body), locale ?? null);
-  if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, friendly(res.status, res.errorMessage));
-  return (res.body ? JSON.parse(res.body) : undefined) as T;
-}
-
-export const api = {
-  get: <T,>(path: string, query?: Query, locale?: string) => request<T>('GET', withQuery(path, query), undefined, locale),
-  post: <T,>(path: string, body?: unknown, locale?: string) => request<T>('POST', path, body ?? {}, locale),
-  patch: <T,>(path: string, body: unknown, locale?: string) => request<T>('PATCH', path, body, locale),
-  put: <T,>(path: string, body: unknown) => request<T>('PUT', path, body),
-  del: <T,>(path: string) => request<T>('DELETE', path),
+const api = {
+    get: <T = any>(url: string, config?: { params?: Record<string, unknown> }) => request<T>('get', url, undefined, config),
+    delete: <T = any>(url: string, config?: { params?: Record<string, unknown> }) => request<T>('delete', url, undefined, config),
+    post: <T = any>(url: string, data?: unknown, config?: { params?: Record<string, unknown>; headers?: Record<string, string>; onUploadProgress?: (e: { loaded: number; total?: number }) => void }) => request<T>('post', url, data, config),
+    put: <T = any>(url: string, data?: unknown, config?: { params?: Record<string, unknown> }) => request<T>('put', url, data, config),
+    patch: <T = any>(url: string, data?: unknown, config?: { params?: Record<string, unknown> }) => request<T>('patch', url, data, config),
+    defaults: { headers: { common: {} as Record<string, string> } },
 };
 
-export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Error inesperado');
+/** `fetch` para las rutas del panel: mismas respuestas que daba Laravel (JSON), resueltas por el servidor del navegador. */
+export async function bridgeFetch(input: string, init?: RequestInit): Promise<Response> {
+    const method = ((init?.method ?? 'GET').toLowerCase()) as Method;
+    let data: unknown = init?.body;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch { /* texto */ } }
+    const res = await call(method, input, data);
+    return new Response(JSON.stringify(res.body ?? {}), { status: res.status, headers: { 'Content-Type': 'application/json' } });
+}
+
+export default api;

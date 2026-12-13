@@ -8,7 +8,13 @@ export default defineConfig({
   root: '.',
   base: '/',
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      // Las pantallas del CMS usan @inertiajs/react; aquí lo atiende el adaptador del Studio sobre la API.
+      '@inertiajs/react': fileURLToPath(new URL('./src/inertia/index.tsx', import.meta.url)),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

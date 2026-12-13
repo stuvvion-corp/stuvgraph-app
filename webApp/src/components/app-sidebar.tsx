@@ -12,9 +12,7 @@ import { index as analyticsIndex } from '@/routes/admin/analytics';
 import { index as postsIndex } from '@/routes/admin/posts';
 import { index as pagesIndex } from '@/routes/admin/pages';
 import { index as legalsIndex } from '@/routes/admin/legals';
-import { index as languagesIndex } from '@/routes/admin/languages';
 import { index as categoriesIndex } from '@/routes/admin/categories';
-import { index as pluginsIndex } from '@/routes/admin/plugins';
 import { index as aiInsightsIndex } from '@/routes/admin/ai-insights';
 import { index as cptIndex } from '@/routes/admin/cpt/entries';
 import { index as acfIndex } from '@/routes/admin/acf';
@@ -37,10 +35,8 @@ import {
     File02Icon,
     GridViewIcon,
     Globe02Icon,
-    LanguageSkillIcon,
     Layers01Icon,
     LegalDocument01Icon,
-    PuzzleIcon,
     Settings02Icon,
     ShoppingBag01Icon,
     UserLock01Icon,
@@ -168,17 +164,9 @@ export function AppSidebar() {
                 { title: 'Field Groups', href: acfIndex(teamSlug), icon: Layers01Icon },
                 { title: 'Categories', href: categoriesIndex(teamSlug), icon: GridViewIcon },
                 { title: 'Legals', href: legalsIndex(teamSlug), icon: LegalDocument01Icon },
-                { title: 'Languages', href: languagesIndex(teamSlug), icon: LanguageSkillIcon },
             ],
         },
         ...dynamicModules,
-        {
-            title: 'Extensions',
-            icon: PuzzleIcon,
-            children: [
-                { title: 'Plugins', href: pluginsIndex(teamSlug), icon: PuzzleIcon },
-            ],
-        },
         { title: 'AI Insights', icon: AiCloudIcon, href: aiInsightsIndex(teamSlug) },
         { title: 'Analytics', icon: Analytics02Icon, href: analyticsIndex(teamSlug) },
         { title: 'SEO tools', icon: SeoIcon, href: `/${teamSlug}/seo` },

@@ -6,7 +6,7 @@ import { TfiHelpAlt } from 'react-icons/tfi';
 import { VscInfo } from 'react-icons/vsc';
 import { BRAND, STEPS, SUPPORT_EMAIL } from './constants';
 import type { AuthProps } from '@/types';
-import PlinthMark from './plinth-mark';
+import BrandMark from './brand-mark';
 
 type Props = { step: number; maxStep: number; onJump: (i: number) => void; children: ReactNode };
 
@@ -19,17 +19,17 @@ export default function Frame({ step, maxStep, onJump, children }: Props) {
                 {/* Header */}
                 <header className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-200 px-5 sm:px-12">
                     <div className="flex items-center gap-2 text-xl font-bold tracking-tight text-neutral-900">
-                        <PlinthMark />
+                        <BrandMark />
                         {BRAND}
                     </div>
                     <div className="flex items-center gap-5 text-sm">
-                        <span className="hidden text-neutral-500 sm:inline">Login as {auth.user.email}</span>
+                        <span className="hidden text-neutral-500 sm:inline">Sesión de {auth.user.name}</span>
                         <span className="hidden h-5 w-px bg-neutral-200 sm:block" />
                         <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-1.5 font-medium text-neutral-900 hover:opacity-70">
-                            <TfiHelpAlt className="size-4" /> <span className="hidden sm:inline">Help Assistance</span>
+                            <TfiHelpAlt className="size-4" /> <span className="hidden sm:inline">Ayuda</span>
                         </a>
                         <button onClick={() => router.post('/logout')} className="flex items-center gap-1.5 font-medium text-neutral-900 hover:opacity-70">
-                            <RiLogoutCircleRLine className="size-4" /> Log out
+                            <RiLogoutCircleRLine className="size-4" /> Cerrar sesión
                         </button>
                     </div>
                 </header>
@@ -49,7 +49,7 @@ export default function Frame({ step, maxStep, onJump, children }: Props) {
 
 function Stepper({ step, maxStep, onJump }: { step: number; maxStep: number; onJump: (i: number) => void }) {
     return (
-        <aside className="no-scrollbar relative hidden overflow-y-auto rounded-3xl bg-gradient-to-b from-[#e9f1fc] via-[#efeaf6] to-[#f8e9ef] lg:flex">
+        <aside className="no-scrollbar relative hidden overflow-y-auto rounded-3xl border border-neutral-200 bg-white lg:flex">
             <div className="m-auto w-full p-10">
                 <p className="flex items-center gap-3 text-sm font-medium text-neutral-900">
                     <VscInfo className="size-5 shrink-0 text-neutral-500" strokeWidth={0.2} />
@@ -66,7 +66,7 @@ function Stepper({ step, maxStep, onJump }: { step: number; maxStep: number; onJ
                             <li key={s.key} className="relative pb-9 last:pb-0">
                                 {i < STEPS.length - 1 && (
                                     <span
-                                        className={`absolute left-6.75 top-15 bottom-1 w-px ${done ? 'bg-[#e11d9b]' : 'border-l border-dashed border-neutral-300'}`}
+                                        className={`absolute left-6.75 top-15 bottom-1 w-px ${done ? 'bg-primary' : 'border-l border-dashed border-neutral-300'}`}
                                     />
                                 )}
                                 <button
@@ -78,18 +78,18 @@ function Stepper({ step, maxStep, onJump }: { step: number; maxStep: number; onJ
                                 >
                                     <span
                                         className={`relative grid size-14 shrink-0 place-items-center rounded-full ${done
-                                            ? 'bg-[#e11d9b]/15 p-1.5'
+                                            ? 'bg-primary/15 p-1.5'
                                             : current
-                                                ? 'bg-white shadow-[0_8px_24px_-6px_rgba(196,34,159,0.35)]'
+                                                ? 'bg-white shadow-[0_8px_24px_-6px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
                                                 : 'bg-white shadow-sm'
                                             }`}
                                     >
                                         {done ? (
-                                            <span className="grid size-full place-items-center rounded-full bg-[#e11d9b] text-white">
+                                            <span className="grid size-full place-items-center rounded-full bg-primary text-white">
                                                 <HiOutlineCheck className="size-5" strokeWidth={3} />
                                             </span>
                                         ) : (
-                                            <Icon className={`size-6 ${current ? 'text-[#e11d9b]' : 'text-neutral-500'}`} strokeWidth={1.5} />
+                                            <Icon className={`size-6 ${current ? 'text-primary' : 'text-neutral-500'}`} strokeWidth={1.5} />
                                         )}
                                     </span>
                                     <span>
@@ -111,7 +111,7 @@ function MobileProgress({ step }: { step: number }) {
         <div className="lg:hidden">
             <div className="flex gap-1.5">
                 {STEPS.map((s, i) => (
-                    <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-[#e11d9b]' : 'bg-neutral-200'}`} />
+                    <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-primary' : 'bg-neutral-200'}`} />
                 ))}
             </div>
             <p className="mt-2 text-sm text-neutral-500">{STEPS[step].title}</p>

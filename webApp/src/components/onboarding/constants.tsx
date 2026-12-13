@@ -6,10 +6,10 @@ import { HiOutlineUserGroup } from 'react-icons/hi2';
 import { IoBusiness } from 'react-icons/io5';
 import { TbApi, TbWebhook } from 'react-icons/tb';
 
-export const BRAND = 'Plinth';
-export const SUPPORT_EMAIL = 'support@plinth.dev'; // TODO: reemplazar por tu correo real
-export const SALES_EMAIL = 'sales@plinth.dev'; // TODO: reemplazar por tu correo real
-export const DOCS_URL = 'https://docs.plinth.dev'; // TODO: reemplazar por tu dominio de documentación
+export const BRAND = 'StuvGraph';
+export const SUPPORT_EMAIL = 'support@stuvvion.com';
+export const SALES_EMAIL = 'sales@stuvvion.com';
+export const DOCS_URL = 'https://docs.stuvvion.com';
 
 /**
  * ⚠️ Valores de `project_type` que ya implican e-commerce.
@@ -22,8 +22,8 @@ export const DOCS = [
     { label: 'Webhooks', href: `${DOCS_URL}/api/webhooks`, icon: TbWebhook, size: 'size-5' },
 ];
 
-export const PINK = 'bg-[#c4229f] hover:bg-[#ab1b8a] focus-visible:outline-[#c4229f]';
-export const PINK_TEXT = 'text-[#c4229f]';
+export const PINK = 'bg-[var(--primary)] hover:opacity-90 focus-visible:outline-[var(--primary)]';
+export const PINK_TEXT = 'text-[var(--primary)]';
 
 export const STEPS = [
     { key: 'workspace', title: 'Workspace', desc: 'Give your workspace a name so your team and customers recognize it.', icon: HiOutlineUserGroup },
@@ -32,4 +32,4 @@ export const STEPS = [
 
 
 export const inputCls =
-    'h-14 w-full rounded-lg border border-neutral-200 bg-white px-5 text-base text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-[#c4229f] focus:outline-none focus:ring-4 focus:ring-[#c4229f]/10';
+    'h-14 w-full rounded-lg border border-neutral-200 bg-white px-5 text-base text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-[var(--primary)] focus:outline-none focus:ring-4 focus:ring-[var(--primary)]/10';

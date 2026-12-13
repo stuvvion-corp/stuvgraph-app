@@ -35,7 +35,6 @@ import {
     DatabaseIcon,
     File01Icon,
     File02Icon,
-    FolderGitTwoIcon,
     GridViewIcon,
     Globe02Icon,
     LanguageSkillIcon,
@@ -223,7 +222,6 @@ export function AppSidebar() {
     const userLang = typeof window !== 'undefined' && navigator.language.startsWith('es') ? 'es' : 'en';
 
     const footerNavItems: NavItem[] = [
-        { title: 'Repository', href: 'https://github.com/laravel/react-starter-kit', icon: FolderGitTwoIcon },
         { title: 'REST Docs', href: `https://stuvvion.com/${userLang}/docs/rest`, icon: ApiIcon },
         { title: 'GraphQL Docs', href: `https://stuvvion.com/${userLang}/docs/graphql`, icon: DatabaseIcon },
     ];

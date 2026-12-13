@@ -35,7 +35,7 @@ export default function OptionGrid({
                         aria-checked={active}
                         onClick={() => onChange(o.value)}
                         className={`flex min-w-0 w-full items-center justify-between gap-3 rounded-full border bg-white px-3 py-2 text-left text-[15px] font-medium text-neutral-900 transition ${active
-                            ? 'border-[#c4229f] ring-2 ring-[#c4229f]/20'
+                            ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/20'
                             : 'border-neutral-200 hover:border-neutral-300'
                             } `}
                     >
@@ -45,7 +45,7 @@ export default function OptionGrid({
 
                         <span
                             className={`grid size-5 shrink-0 place-items-center rounded-full border ${active
-                                ? 'border-[#c4229f] bg-[#c4229f] text-white'
+                                ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
                                 : 'border-neutral-300'
                                 } `}
                         >

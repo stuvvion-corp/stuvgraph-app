@@ -1,8 +1,8 @@
-import { FileText, Layers, Plus } from 'lucide-react';
+import { FileText, Layers } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/shared/page-header';
-import { Alert } from '@/components/ui/alert';
+import { TemplatePicker } from '@/components/onboarding/template-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +16,7 @@ type Counts = Record<string, { total: number; drafts: number }>;
 /** Resumen del proyecto activo: entradas y borradores por tipo, idiomas y cómo consumir la API. */
 export default function Dashboard() {
     const to = useTo();
-    const { current, types, can } = useProject();
+    const { current, types } = useProject();
     const collections = types.filter((t) => t.kind !== 'COMPONENT');
     const [counts, setCounts] = useState<Counts>({});
 
@@ -44,10 +44,7 @@ export default function Dashboard() {
         <div className="grid gap-6">
             <PageHeader title={current?.attributes.name ?? 'Proyecto'} description="Resumen del contenido del proyecto activo." />
             {collections.length === 0 ? (
-                <Alert className="flex items-center justify-between gap-3">
-                    <span>Este proyecto aún no tiene tipos de contenido. Empieza por definir uno (o deja que la IA lo proponga).</span>
-                    {can('content-types:create') && <Button asChild size="sm"><Link to={to('/content-types/new')}><Plus />Crear tipo</Link></Button>}
-                </Alert>
+                <TemplatePicker />
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {collections.map((t) => (

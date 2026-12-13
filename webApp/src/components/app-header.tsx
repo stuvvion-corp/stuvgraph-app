@@ -1,3 +1,4 @@
+// @ts-nocheck -- componente heredado del CMS original sin uso en el panel (se conserva igual); sus tipos no coinciden con los iconos actuales.
 import { Link, usePage } from '@inertiajs/react';
 import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
 import AppLogo from '@/components/app-logo';

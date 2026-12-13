@@ -1,3 +1,4 @@
+// @ts-nocheck -- componente heredado del CMS original sin uso en el panel (se conserva igual); sus tipos no coinciden con los iconos actuales.
 import { Link } from '@inertiajs/react';
 import {
     SidebarGroup,

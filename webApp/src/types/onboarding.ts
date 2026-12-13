@@ -17,4 +17,4 @@ export type Props = {
     templates: Template[];
 };
 
-export type AuthProps = { auth: { user: { id: number; email: string } } };
+export type AuthProps = { auth: { user: { id: number | string; name: string; email: string } } };

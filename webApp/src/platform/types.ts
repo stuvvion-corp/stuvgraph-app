@@ -2,7 +2,7 @@
 export type Doc<T> = { data: T; meta?: Record<string, unknown> };
 export type Res<A> = { type: string; id: string; attributes: A };
 
-export type PanelSession = { subject: string; organizationId: string; role: string; canManage: boolean; projectId?: string | null; abilities: string[] };
+export type PanelSession = { subject: string; name?: string | null; email?: string | null; organizationId: string; role: string; canManage: boolean; projectId?: string | null; abilities: string[] };
 export type Project = { name: string; slug: string; defaultLocale: string; locales: string[]; createdAt: string };
 
 export const FIELD_TYPES = [

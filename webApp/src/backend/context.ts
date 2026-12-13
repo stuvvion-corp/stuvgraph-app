@@ -101,9 +101,15 @@ export function teamOf(p: ProjectRes, s: PanelSession, current: boolean) {
     };
 }
 
-function displayName(subject: string): string {
-    const base = subject.includes('@') ? subject.split('@')[0] : subject;
-    return /^[0-9a-f-]{36}$/i.test(base) ? 'Usuario' : base.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+/** Nombre visible: el real; si no existe, la parte local del correo; nunca el UUID. */
+export function personName(s: { subject: string; name?: string | null; email?: string | null }): string {
+    if (s.name && s.name.trim()) return s.name.trim();
+    const mail = s.email || (s.subject.includes('@') ? s.subject : '');
+    if (mail) return mail.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return 'Usuario';
+}
+export function personEmail(s: { subject: string; email?: string | null }): string {
+    return s.email || (s.subject.includes('@') ? s.subject : '');
 }
 
 /** Props compartidas por todas las páginas (lo que hacía HandleInertiaRequests). */
@@ -112,14 +118,14 @@ export async function sharedProps(slug: string): Promise<Record<string, any>> {
     const s = await me();
     const list = await projects();
     const current = target ?? list.find((p) => p.id === s.projectId) ?? null;
-    const email = s.subject.includes('@') ? s.subject : '';
+    const email = personEmail(s);
     const conf = current ? await settings().catch(() => ({} as Record<string, any>)) : {};
     return {
         name: 'StuvGraph',
         support: null,
         auth: {
             user: {
-                id: s.subject, name: displayName(s.subject), email, avatar: null, email_verified_at: new Date().toISOString(),
+                id: s.subject, name: personName(s), email, avatar: null, email_verified_at: new Date().toISOString(),
                 is_super_admin: false, roles: [{ name: ROLE_LABEL[s.role] ?? s.role }], permissions: permissionsOf(s),
             },
         },

@@ -5,7 +5,7 @@
  */
 import { api } from '@/platform/api';
 import { selectProject } from '@/platform/session';
-import { currentProject, invalidate, me, permissionsOf, projects, settings, teamOf, types } from '../context';
+import { currentProject, invalidate, me, personEmail, personName, permissionsOf, projects, settings, teamOf, types } from '../context';
 import { countOf, ensureBase, isGroup, listAll, saveGroup, slugify, type TypeWithMeta } from '../content';
 import { back, fail, json, page, redirect, route, toast } from '../server';
 
@@ -215,11 +215,11 @@ route('get', '/settings/teams/{team}', async (ctx) => {
     const s = await me();
     const p = (await projects()).find((x) => x.attributes.slug === ctx.params.team || x.id === ctx.params.team);
     if (!p) return redirect('/settings/teams');
-    const email = s.subject.includes('@') ? s.subject : '';
+    const email = personEmail(s);
     return page('teams/edit', {
         team: { id: p.id, name: p.attributes.name, slug: p.attributes.slug, isPersonal: false },
         logoUrl: null,
-        members: [{ id: s.subject, name: email ? email.split('@')[0] : 'You', email, avatar: null, role: s.role.toLowerCase(), role_label: s.role[0] + s.role.slice(1).toLowerCase() }],
+        members: [{ id: s.subject, name: personName(s), email, avatar: null, role: s.role.toLowerCase(), role_label: s.role[0] + s.role.slice(1).toLowerCase() }],
         invitations: [],
         permissions: s.canManage ? PERMS_ADMIN : { ...PERMS_ADMIN, canUpdateTeam: false },
         availableRoles: [{ value: 'admin', label: 'Admin' }, { value: 'member', label: 'Member' }],
@@ -272,8 +272,8 @@ async function catalog() {
 route('get', '/{current_team}/system/users', async () => {
     const s = await me();
     const { roles, permissions } = await catalog();
-    const email = s.subject.includes('@') ? s.subject : '';
-    const user = { id: s.subject, name: email ? email.split('@')[0] : 'You', email, roles: roles.filter((r) => r.name.toUpperCase() === s.role), created_at: new Date().toISOString() };
+    const email = personEmail(s);
+    const user = { id: s.subject, name: personName(s), email, roles: roles.filter((r) => r.name.toUpperCase() === s.role), created_at: new Date().toISOString() };
     return page('admin/users/index', { users: { data: [user], current_page: 1, last_page: 1, per_page: 15, total: 1, links: [], from: 1, to: 1 }, roles, permissions });
 });
 route('get', '/{current_team}/system/roles', async () => page('admin/roles/index', { roles: (await catalog()).roles }));

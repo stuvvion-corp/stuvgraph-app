@@ -2,7 +2,7 @@
 import { api, ApiError } from '@/platform/api';
 import { invalidate, types } from '../context';
 import {
-    SYSTEM_TYPES, applyStatus, availableGroups, clean, cmsFields, deleteGroup, ensureBase, entryByLocale, fromCmsSections, getEntry, groupContentType,
+    applyStatus, availableGroups, clean, cmsFields, deleteGroup, ensureBase, entryByLocale, fromCmsSections, getEntry, groupContentType,
     groupSlug, isGroup, listAll, metaOf, moduleOf, projectLocales, saveGroup, slugify, statusFromCms, statusToCms, toCmsSections,
     type EntryRes, type TypeWithMeta,
 } from '../content';
@@ -393,53 +393,3 @@ const updateLanguages = async (ctx: Ctx) => {
 route('get', '/{current_team}/languages', languagesPage);
 route('post', '/{current_team}/languages', updateLanguages);
 route('post', '/admin/languages', updateLanguages);
-
-
-// ------------------------------------------------------------------ Datos: tipos de contenido propios (API / seed / integraciones)
-// Los tipos que no son del sistema (post, page, legal, category) ni grupos de campos se editan aquí, por idioma y como JSON.
-
-const isDataType = (t: TypeWithMeta) => t.kind !== 'COMPONENT' && !(SYSTEM_TYPES as readonly string[]).includes(t.apiId) && t.active !== false;
-
-async function dataType(apiId: string) {
-    const t = ((await types()) as TypeWithMeta[]).find((x) => x.apiId === apiId && isDataType(x));
-    if (!t) throw new ApiError(404, 'Content type not found');
-    return t;
-}
-
-const entryTitle = (e: EntryRes) => String(e.attributes.values.title ?? e.attributes.values.name ?? e.attributes.slug ?? e.id);
-
-route('get', '/{current_team}/data/{type}', async (ctx) => {
-    const { defaultLocale } = await projectLocales(ctx.team);
-    const t = await dataType(ctx.params.type);
-    const entries = (await listAll(t.apiId, defaultLocale)).map((e) => ({ id: e.id, title: entryTitle(e), slug: e.attributes.slug ?? '', status: statusToCms(e.attributes.status) }));
-    return page('admin/data/index', { current_team: ctx.team, type: { apiId: t.apiId, name: t.name }, entries });
-});
-
-route('get', '/{current_team}/data/{type}/{entry}/edit', async (ctx) => {
-    const { locales, defaultLocale } = await projectLocales(ctx.team);
-    const t = await dataType(ctx.params.type);
-    const ordered = [defaultLocale, ...locales.filter((l) => l !== defaultLocale)];
-    const { entry, values } = await entryByLocale(t.apiId, ctx.params.entry, ordered);
-    return page('admin/data/edit', {
-        current_team: ctx.team,
-        type: { apiId: t.apiId, name: t.name, localized: t.fields.filter((f) => f.localized).map((f) => f.name) },
-        entry: { id: entry.id, slug: entry.attributes.slug ?? '', status: statusToCms(entry.attributes.status), title: entryTitle(entry) },
-        locales: ordered, defaultLocale, values,
-    });
-});
-
-route('put', '/{current_team}/data/{type}/{entry}', async (ctx) => {
-    const { locales, defaultLocale } = await projectLocales(ctx.team);
-    const t = await dataType(ctx.params.type);
-    const localized = new Set(t.fields.filter((f) => f.localized).map((f) => f.name));
-    const byLocale = (ctx.data.values ?? {}) as Record<string, Record<string, any>>;
-    const ordered = [defaultLocale, ...locales.filter((l) => l !== defaultLocale)];
-    for (const l of ordered) {
-        const v = byLocale[l];
-        if (!v || typeof v !== 'object') continue;
-        const values = l === defaultLocale ? v : Object.fromEntries(Object.entries(v).filter(([k]) => localized.has(k)));
-        await api.patch(`api/v1/entries/${t.apiId}/${ctx.params.entry}`, { values }, l);
-    }
-    if (ctx.data.publish) await api.post(`api/v1/entries/${t.apiId}/${ctx.params.entry}/publish`, {});
-    return redirect(`/${ctx.team}/data/${t.apiId}`, ctx.data.publish ? 'Entry saved and published.' : 'Entry saved.');
-});

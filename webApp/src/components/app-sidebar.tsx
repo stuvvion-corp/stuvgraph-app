@@ -59,9 +59,8 @@ interface NavGroup {
 function AppSidebarContent() {
     const page = usePage();
 
-    const { currentTeam, standaloneModules = [], dataTypes = [] } = page.props as {
+    const { currentTeam, standaloneModules = [] } = page.props as {
         currentTeam?: Team | null;
-        dataTypes?: Array<{ apiId: string; name: string }>;
         standaloneModules?: Array<{
             id: number; title: string; slug: string; label: string; icon: string;
         }>;
@@ -114,7 +113,7 @@ function AppSidebarContent() {
 
     const navModuleMap: Record<string, string> = {
         // CMS
-        Content: 'cms', Data: 'cms', Posts: 'cms', Pages: 'cms', 'Field Groups': 'cms', Legals: 'cms', Categories: 'cms',
+        Content: 'cms', Posts: 'cms', Pages: 'cms', 'Field Groups': 'cms', Legals: 'cms', Categories: 'cms',
         Languages: 'multilanguage',
         // Otros
         'AI Insights': 'ai_insights', Analytics: 'analytics', 'SEO tools': 'analytics',
@@ -168,13 +167,6 @@ function AppSidebarContent() {
             ],
         },
         ...dynamicModules,
-        ...(hasModule('cms') && dataTypes.length
-            ? [{
-                title: 'Data',
-                icon: DatabaseIcon,
-                children: dataTypes.map((t) => ({ title: t.name, href: `/${teamSlug}/data/${t.apiId}`, icon: Layers01Icon })),
-            } as NavGroup]
-            : []),
         { title: 'AI Insights', icon: AiCloudIcon, href: aiInsightsIndex(teamSlug) },
         { title: 'Analytics', icon: Analytics02Icon, href: analyticsIndex(teamSlug) },
         { title: 'SEO tools', icon: SeoIcon, href: `/${teamSlug}/seo` },

@@ -114,10 +114,21 @@ async function settingsPage(ctx: Ctx) {
                 base_url: API_BASE, version: 'v2', rate_limit: '600 requests/min', openapi_url: `${API_BASE}/openapi.json`, test_keys_can_write: false,
                 graphql: { endpoint: `${API_BASE}/graphql`, playground: `${API_BASE}/graphql/schema`, enabled: true },
             },
-            endpoints: [
-                ['GET', 'api/v1/entries/{type}'], ['GET', 'api/v1/entries/{type}/{idOrSlug}'], ['GET', 'api/v1/content-types'], ['GET', 'api/v1/media'],
-                ['GET', 'api/v1/posts'], ['GET', 'api/v1/pages'], ['GET', 'api/v1/legals'], ['GET', 'api/v1/categories'], ['GET', 'api/v1/cpt-entries'], ['POST', 'graphql'],
-            ].map(([m, uri]) => ({ methods: [m], uri, name: null, middleware: ['api-key'] })),
+            // Rutas públicas de la API v2 (relativas a la base /v2) y la habilidad que exige cada una. Fuente: controladores de stuvgraph-api.
+            endpoints: ([
+                ['GET', 'content-types', 'content-types:read'], ['GET', 'content-types/{apiId}', 'content-types:read'],
+                ['POST', 'content-types', 'content-types:create'], ['PUT', 'content-types/{apiId}', 'content-types:create'], ['DELETE', 'content-types/{apiId}', 'content-types:create'],
+                ['GET', 'entries/{type}', 'entries:read'], ['GET', 'entries/{type}/{idOrSlug}', 'entries:read'],
+                ['POST', 'entries/{type}', 'entries:create'], ['PATCH', 'entries/{type}/{id}', 'entries:update'], ['DELETE', 'entries/{type}/{id}', 'entries:delete'],
+                ['POST', 'entries/{type}/{id}/publish', 'entries:publish'], ['POST', 'entries/{type}/{id}/status', 'entries:publish'],
+                ['GET', 'entries/{type}/{id}/versions', 'entries:read'], ['POST', 'entries/{type}/{id}/versions/{version}/restore', 'entries:update'],
+                ['GET', 'entries/{type}/{id}/related', 'entries:read'], ['GET', 'search', 'entries:read'],
+                ['GET', 'media', 'media:read'], ['POST', 'media/uploads', 'media:upload'], ['POST', 'media/{id}/complete', 'media:upload'],
+                ['GET', 'media/folders', 'media:read'], ['GET', 'media/{id}', 'media:read'], ['PATCH', 'media/{id}', 'media:update'], ['DELETE', 'media/{id}', 'media:delete'],
+                ['POST', 'graphql', 'entries:read'],
+                ['GET', 'posts', 'obsoleto · entries:read'], ['GET', 'pages', 'obsoleto · entries:read'], ['GET', 'legals', 'obsoleto · entries:read'],
+                ['GET', 'categories', 'obsoleto · entries:read'], ['GET', 'cpt-entries', 'obsoleto · entries:read'],
+            ] as [string, string, string][]).map(([m, uri, ability]) => ({ methods: [m], uri, name: ability, middleware: ['api-key'] })),
             keys: keys.filter((k) => !k.attributes.revokedAt).map((k) => ({
                 id: k.id, name: k.attributes.name, environment: k.attributes.environment, key_prefix: k.attributes.prefix, abilities: toCmsAbilities(k.attributes.abilities),
                 last_used_at: k.attributes.lastUsedAt ?? null, expires_at: k.attributes.expiresAt ?? null, created_at: k.attributes.createdAt,

@@ -1,7 +1,7 @@
 /** Herramientas SEO, AI Insights, plugins y analítica. */
 import { api, ApiError } from '@/platform/api';
 import { currentProject, invalidate, settings } from '../context';
-import { listAll, projectLocales } from '../content';
+import { listAll, projectLocales, upsertType } from '../content';
 import { analyze, check, schema, SCHEMA_TYPES } from '../seo';
 import { fail, json, page, redirect, route } from '../server';
 
@@ -87,6 +87,31 @@ route('post', '/{current_team}/ai-insights/detect', async (ctx) => {
     if (!ctx.data.post_id && !ctx.data.page_id) return fail({ error: 'You must select a post or a page.' });
     await api.post('api/v1/insights/detect', {});
     return redirect(`/${ctx.team}/ai-insights`, 'AI Insights analysis complete.');
+});
+
+// ------------------------------------------------------------------ Asistente de IA: estructura de contenido a partir de una descripción
+
+const aiError = (e: unknown) => (e instanceof ApiError
+    ? json({ message: e.status === 402 ? 'Your plan does not include AI.' : e.status === 429 ? 'Monthly AI quota reached. Buy credits or enable billing the excess.' : e.message }, e.status)
+    : json({ message: e instanceof Error ? e.message : 'AI request failed' }, 500));
+
+route('post', '/{current_team}/ai/structure', async (ctx) => {
+    await currentProject(ctx.team);
+    const description = String(ctx.data.description ?? '').trim();
+    if (!description) return json({ message: 'Describe what you want to build.' }, 422);
+    try {
+        const r = await api.post<any>('api/v1/ai/content-model', { description: description.slice(0, 2000) });
+        return json({ proposal: r.result ?? r.data?.result ?? r });
+    } catch (e) { return aiError(e); }
+});
+route('post', '/{current_team}/ai/structure/apply', async (ctx) => {
+    await currentProject(ctx.team);
+    const t = ctx.data.proposal as { apiId?: string; name?: string; description?: string | null; fields?: any[] } | undefined;
+    if (!t?.apiId || !t.name || !Array.isArray(t.fields)) return json({ message: 'Invalid proposal.' }, 422);
+    try {
+        await upsertType({ apiId: t.apiId, name: t.name, description: t.description ?? null, kind: 'COLLECTION', fields: t.fields });
+        return json({ ok: true, apiId: t.apiId });
+    } catch (e) { return aiError(e); }
 });
 
 // ------------------------------------------------------------------ Plugins (estado por proyecto)

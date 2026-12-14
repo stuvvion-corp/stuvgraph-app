@@ -7,7 +7,7 @@ import { settingsTabs, type SettingsTabKey } from '@/layouts/settings/nav';
 export type { SettingsTabKey } from '@/layouts/settings/nav';
 
 /** Tabs con tablas/listas anchas: usan más ancho de contenido. */
-const WIDE: SettingsTabKey[] = ['api', 'webhooks', 'billing', 'plugins', 'integrations', 'backups'];
+const WIDE: SettingsTabKey[] = ['api', 'webhooks', 'billing'];
 
 interface SettingsLayoutProps extends PropsWithChildren {
     /** Opcionales: la navegación ahora vive en el sidebar y la pestaña activa en la URL (?tab=). */

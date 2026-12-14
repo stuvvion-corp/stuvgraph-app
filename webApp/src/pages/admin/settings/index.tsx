@@ -27,11 +27,6 @@ const ApiTab = lazy(() => import('./api'));
 const EmailTab = lazy(() => import('./email'));
 const StorageTab = lazy(() => import('./storage'));
 const WebhooksTab = lazy(() => import('./webhooks'));
-const IntegrationsTab = lazy(() => import('./integrations'));
-const PluginsTab = lazy(() => import('./plugins'));
-const SecurityTab = lazy(() => import('./security'));
-const BackupsTab = lazy(() => import('./backups'));
-const AdvancedTab = lazy(() => import('./advanced'));
 const BillingTab = lazy(() => import('./billing'));
 
 const TAB_TITLES: Record<SettingsTabKey, string> = {
@@ -42,11 +37,6 @@ const TAB_TITLES: Record<SettingsTabKey, string> = {
   email: 'Email',
   storage: 'Storage',
   webhooks: 'Webhooks',
-  integrations: 'Integrations',
-  plugins: 'Plugins',
-  security: 'Security',
-  backups: 'Backups',
-  advanced: 'Advanced',
   billing: 'Billing',
 };
 
@@ -80,11 +70,6 @@ export default function Index(props: SettingsPageProps) {
                 {tab === 'email' && <EmailTab data={props.email} />}
                 {tab === 'storage' && <StorageTab data={props.storage} />}
                 {tab === 'webhooks' && <WebhooksTab data={props.webhooks} />}
-                {tab === 'integrations' && <IntegrationsTab data={props.integrations} />}
-                {tab === 'plugins' && <PluginsTab data={props.plugins} />}
-                {tab === 'security' && <SecurityTab data={props.security} />}
-                {tab === 'backups' && <BackupsTab data={props.backups} />}
-                {tab === 'advanced' && <AdvancedTab data={props.advanced} />}
                 {tab === 'billing' && <BillingTab data={props.billing} />}
               </Suspense>
             ) : (

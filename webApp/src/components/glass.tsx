@@ -352,16 +352,7 @@ export function Segmented<T extends string>({
 
 /* ───────────── fondo ambiente (lo que el cristal refracta) ───────────── */
 
-export function Ambient({ tone }: { tone: 'tenant' | 'platform' }) {
-    const orbs =
-        tone === 'tenant'
-            ? ['oklch(0.62 0.17 160 / .30)', 'oklch(0.55 0.18 250 / .24)', 'oklch(0.62 0.15 195 / .18)']
-            : ['oklch(0.58 0.22 295 / .34)', 'oklch(0.74 0.17 65 / .22)', 'oklch(0.58 0.2 340 / .2)'];
-    return (
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1100px] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]">
-            <div className="absolute -left-40 -top-32 size-[560px] rounded-full blur-[120px]" style={{ background: orbs[0] }} />
-            <div className="absolute -right-32 top-24 size-[520px] rounded-full blur-[120px]" style={{ background: orbs[1] }} />
-            <div className="absolute left-1/3 top-[520px] size-[480px] rounded-full blur-[130px]" style={{ background: orbs[2] }} />
-        </div>
-    );
+/** Sin orbes decorativos: las superficies son planas y blancas, como en Manager. */
+export function Ambient({ tone }: { tone?: string }) {
+    return null;
 }

@@ -4,7 +4,8 @@ import { AdminView } from '@/components/dashboard/admin-view';
 import type { PlatformProps } from '@/components/dashboard/admin-view';
 import { TenantView } from '@/components/dashboard/tenant-view';
 import type { TenantProps } from '@/components/dashboard/tenant-view';
-import { Ambient, Segmented } from '@/components/glass';
+import { AiStructureCard } from '@/components/dashboard/ai-structure-card';
+import { Segmented } from '@/components/glass';
 import { HeaderActions } from '@/components/page-header-slot';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -41,12 +42,12 @@ export default function Dashboard(props: Props) {
             <Head title={isPlatform ? 'Platform dashboard' : 'Dashboard'} />
             {/* -mt/pt = alto del header fijo: el fondo ambiental arranca detrás de él, sin corte */}
             <div className="relative isolate -mt-[76px] min-h-full pt-[76px]">
-                <Ambient tone={isPlatform ? 'platform' : 'tenant'} />
-
                 <div className="mx-auto max-w-[1400px] space-y-6 p-6 pt-10 lg:p-8 lg:pt-12">
                     <HeaderActions>
                         <Segmented label="Time period" value={props.period as Period} options={PERIODS} onChange={go} />
                     </HeaderActions>
+
+                    {!isPlatform && <AiStructureCard team={window.location.pathname.split('/')[1]} />}
 
                     <div aria-busy={busy} className={cn('transition-opacity duration-300', busy && 'opacity-60')}>
                         {props.scope === 'platform' ? <AdminView {...props} /> : <TenantView {...props} />}

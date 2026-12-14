@@ -461,7 +461,7 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
 
       <SettingsSection
         title="Endpoints"
-        description="Detected automatically from your routes, so it’s always up to date."
+        description="Public API v2 routes, relative to the base URL. Routes marked obsolete still work but will be removed."
         actions={
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -481,7 +481,7 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
               <TableRow className="hover:bg-muted">
                 <TableHead className="w-28">Method</TableHead>
                 <TableHead>URI</TableHead>
-                <TableHead className="hidden md:table-cell">Name</TableHead>
+                <TableHead className="hidden md:table-cell">Required permission</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

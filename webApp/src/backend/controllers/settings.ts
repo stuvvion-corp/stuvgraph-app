@@ -11,6 +11,14 @@ import { back, fail, page, route, type Ctx } from '../server';
 import { pluginList, togglePlugin } from './tools';
 
 const API_BASE = ((import.meta.env.VITE_STUVGRAPH_API_BASE_URL as string | undefined) ?? '').replace(/\/$/, '');
+
+/** El formulario envía una fecha (YYYY-MM-DD); la API espera un instante ISO-8601: la clave caduca al final de ese día (UTC). */
+function toInstant(v?: string | null): string | null {
+    if (!v) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T23:59:59Z`;
+    const t = new Date(v);
+    return Number.isNaN(t.getTime()) ? null : t.toISOString();
+}
 const MANAGER = (import.meta.env.VITE_STUVVION_MANAGER_URL as string | undefined) ?? null;
 let plainTextKey: string | null = null;
 
@@ -103,8 +111,8 @@ async function settingsPage(ctx: Ctx) {
         seo: { meta: conf.seo ?? {}, files: seoFiles },
         api: {
             summary: {
-                base_url: `${API_BASE}/api/v1`, version: 'v1', rate_limit: '600 requests/min', openapi_url: `${API_BASE}/v3/api-docs`, test_keys_can_write: false,
-                graphql: { endpoint: `${API_BASE}/graphql`, playground: `${API_BASE}/graphiql`, enabled: true },
+                base_url: API_BASE, version: 'v2', rate_limit: '600 requests/min', openapi_url: `${API_BASE}/openapi.json`, test_keys_can_write: false,
+                graphql: { endpoint: `${API_BASE}/graphql`, playground: `${API_BASE}/graphql/schema`, enabled: true },
             },
             endpoints: [
                 ['GET', 'api/v1/entries/{type}'], ['GET', 'api/v1/entries/{type}/{idOrSlug}'], ['GET', 'api/v1/content-types'], ['GET', 'api/v1/media'],
@@ -210,7 +218,7 @@ route('post', '/{current_team}/settings/api-keys', async (ctx) => {
     if (!String(d.name ?? '').trim()) return fail({ name: 'The name field is required.' });
     const abilities = toApiAbilities(([] as string[]).concat(d.abilities ?? []));
     if (!abilities.length) return fail({ abilities: 'Select at least one permission.' });
-    const created = (await api.post<{ data: Res<ApiKey> }>('api/v1/api-keys', { name: d.name, environment: d.environment === 'test' ? 'test' : 'live', abilities, expiresAt: d.expires_at || null })).data;
+    const created = (await api.post<{ data: Res<ApiKey> }>('api/v1/api-keys', { name: d.name, environment: d.environment === 'test' ? 'test' : 'live', abilities, expiresAt: toInstant(d.expires_at) })).data;
     plainTextKey = created.attributes.token ?? null;
     return back('API key created. Copy it now: it will not be shown again.');
 });
@@ -220,7 +228,7 @@ route('patch', '/{current_team}/settings/api-keys/{apiKey}', async (ctx) => {
     const old = (await api.get<{ data: Res<ApiKey>[] }>('api/v1/api-keys')).data.find((k) => k.id === ctx.params.apiKey);
     if (!old) throw new ApiError(404, 'API key not found');
     const abilities = ctx.data.abilities ? toApiAbilities([].concat(ctx.data.abilities)) : old.attributes.abilities;
-    const created = (await api.post<{ data: Res<ApiKey> }>('api/v1/api-keys', { name: ctx.data.name ?? old.attributes.name, environment: old.attributes.environment, abilities, expiresAt: ctx.data.expires_at ?? old.attributes.expiresAt ?? null })).data;
+    const created = (await api.post<{ data: Res<ApiKey> }>('api/v1/api-keys', { name: ctx.data.name ?? old.attributes.name, environment: old.attributes.environment, abilities, expiresAt: toInstant(ctx.data.expires_at) ?? old.attributes.expiresAt ?? null })).data;
     await api.del(`api/v1/api-keys/${old.id}`);
     plainTextKey = created.attributes.token ?? null;
     return back('API key updated. A new secret was issued: copy it now.');

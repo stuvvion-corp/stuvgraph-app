@@ -56,7 +56,7 @@ interface NavGroup {
     children?: NavItem[];
 }
 
-export function AppSidebar() {
+function AppSidebarContent() {
     const page = usePage();
 
     const { currentTeam, standaloneModules = [] } = page.props as {
@@ -247,5 +247,26 @@ export function AppSidebar() {
                 </SidebarFooter>
             </Sidebar>
         </>
+    );
+}
+
+/** Sin workspace activo (p. ej. cuenta recién creada, projectId nulo) solo se muestra el selector de equipo y el usuario. */
+export function AppSidebar() {
+    const { currentTeam } = usePage().props as { currentTeam?: Team | null };
+    if (currentTeam) return <AppSidebarContent />;
+    return (
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="border-b border-sidebar-border/50 mb-2">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <TeamSwitcher inHeader className="max-w-auto" />
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarHeader>
+            <SidebarContent />
+            <SidebarFooter className="border-t border-sidebar-border/50 mt-2">
+                <NavUser />
+            </SidebarFooter>
+        </Sidebar>
     );
 }

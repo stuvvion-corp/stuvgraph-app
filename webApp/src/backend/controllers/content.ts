@@ -351,7 +351,8 @@ async function saveCptEntry(ctx: Ctx, id?: string) {
     if (!['draft', 'published'].includes(d.status)) return fail({ status: 'The selected status is invalid.' });
     const { locales, defaultLocale } = await projectLocales(ctx.team);
     const { mod } = await moduleFor(ctx.params.cpt);
-    const values = (l: string) => clean({ title: d.title, sections: fromCmsSections(d.sections, l) });
+    // `title` del módulo no es traducible en la API: solo se envía en el idioma principal (en los demás da 422 «unknown field»).
+    const values = (l: string) => clean({ ...(l === defaultLocale ? { title: d.title } : {}), sections: fromCmsSections(d.sections, l) });
     const e = id ? (await api.patch<{ data: EntryRes }>(`api/v1/entries/${mod.apiId}/${id}`, { values: values(defaultLocale) }, defaultLocale)).data
         : (await api.post<{ data: EntryRes }>(`api/v1/entries/${mod.apiId}`, { slug: slugify(String(d.title)), values: values(defaultLocale) }, defaultLocale)).data;
     for (const l of locales.filter((x) => x !== defaultLocale)) await api.patch(`api/v1/entries/${mod.apiId}/${e.id}`, { values: values(l) }, l);

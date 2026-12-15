@@ -134,9 +134,6 @@ export async function sharedProps(slug: string): Promise<Record<string, any>> {
         standaloneModules: current ? ((await types().catch(() => [] as ContentType[])) as (ContentType & { meta?: any })[])
             .filter((t) => t.kind === 'COMPONENT' && t.meta?.group?.standalone && t.active !== false)
             .map((t) => ({ id: t.apiId, title: t.name, slug: t.meta.group.slug ?? t.apiId, label: t.meta.group.label || t.name, icon: t.meta.group.icon || 'Layers' })) : [],
-        dataTypes: current ? ((await types().catch(() => [] as ContentType[])) as ContentType[])
-            .filter((t) => t.kind !== 'COMPONENT' && !['post', 'page', 'legal', 'category'].includes(t.apiId) && t.active !== false)
-            .map((t) => ({ apiId: t.apiId, name: t.name })) : [],
         management: { portalUrl: (import.meta.env.VITE_STUVVION_MANAGER_URL as string | undefined) ?? null, appKey: 'stuvgraph' },
         entitlements: { modules: MODULES, limits: {}, fields: {} },
         sidebarOpen: !document.cookie.includes('sidebar_state=false'),

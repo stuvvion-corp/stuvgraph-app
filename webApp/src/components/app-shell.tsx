@@ -17,5 +17,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    // En tablet (768–1023px) arranca en modo icono para dejar sitio al contenido.
+    const wide = typeof window === 'undefined' || window.innerWidth >= 1024;
+    return <SidebarProvider defaultOpen={isOpen !== false && wide}>{children}</SidebarProvider>;
 }

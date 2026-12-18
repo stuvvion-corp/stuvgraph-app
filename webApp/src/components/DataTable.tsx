@@ -29,38 +29,41 @@ export default function DataTable<T>({ data, columns, searchPlaceholder = "Searc
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={searchPlaceholder}
-            className="max-w-sm rounded-lg border border-sidebar-border/70 bg-white/50 px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-sidebar-border dark:bg-black/50"
+            className="w-full max-w-sm rounded-[10px] border border-border-control bg-card px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
       )}
       
-      <div className="rounded-xl border border-sidebar-border/70 bg-white/30 backdrop-blur-md overflow-hidden dark:bg-black/30">
+      <div className="glass-table">
+        {/* La tabla hace scroll dentro de su tarjeta; la página nunca se desborda */}
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-sidebar-border/70 bg-sidebar-border/30 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <tr className="border-b border-border text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
               {columns.map((col, idx) => (
-                <th key={idx} className="px-6 py-4">{col.header}</th>
+                <th key={idx} className="px-4 py-3.5 whitespace-nowrap xl:px-6">{col.header}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-sidebar-border/70 text-sm text-neutral-700 dark:text-neutral-300">
+          <tbody className="divide-y divide-border text-sm text-foreground/85">
             {filteredData.length > 0 ? (
               filteredData.map((item, rowIdx) => (
-                <tr key={rowIdx} className="hover:bg-sidebar-border/10 transition-colors">
+                <tr key={rowIdx} className="transition-colors hover:bg-[var(--surface-hover)]">
                   {columns.map((col, colIdx) => (
-                    <td key={colIdx} className="px-6 py-4 whitespace-nowrap">{col.accessor(item)}</td>
+                    <td key={colIdx} className="px-4 py-3.5 whitespace-nowrap xl:px-6">{col.accessor(item)}</td>
                   ))}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-8 text-center text-neutral-400">
+                <td colSpan={columns.length} className="px-6 py-8 text-center text-muted-foreground">
                   No records found.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

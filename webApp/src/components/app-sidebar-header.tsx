@@ -9,6 +9,7 @@ import {
     BreadcrumbList,
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -78,18 +79,21 @@ export function AppSidebarHeader({
                     data-stuck={stuck}
                     className={cn(
                         'shrink-0 border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none',
-                        showTitle ? 'h-[76px]' : 'h-14 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12',
+                        showTitle ? 'min-h-14 md:h-[76px]' : 'min-h-14 md:group-has-data-[collapsible=icon]/sidebar-wrapper:min-h-12',
                         stuck
-                            ? 'border-border/50 bg-background/60 backdrop-blur-xl backdrop-saturate-150'
+                            ? 'glass-float border-transparent'
                             : 'border-transparent bg-transparent',
                     )}
                 >
                     <div
                         className={cn(
-                            'mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-6 transition-transform duration-300 ease-out motion-reduce:transition-none lg:px-8',
-                            showTitle && !stuck && 'translate-y-6',
+                            'mx-auto flex h-full min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:px-6 md:flex-nowrap md:gap-4 md:py-0 lg:px-8',
+                            showTitle && !stuck && 'md:translate-y-6',
                         )}
                     >
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                        {/* Único acceso a la navegación en móvil (hoja lateral); en escritorio pliega a iconos */}
+                        <SidebarTrigger className="-ml-1 shrink-0" />
                         {showTitle ? (
                             <div className="min-w-0">
                                 {trail.length > 0 && (
@@ -113,17 +117,19 @@ export function AppSidebarHeader({
                                         </BreadcrumbList>
                                     </Breadcrumb>
                                 )}
-                                <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight">
+                                <h1 className="truncate text-[22px] font-semibold leading-tight tracking-tight sm:text-[26px]">
                                     {current.title}
                                 </h1>
                             </div>
                         ) : (
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
                                 <Breadcrumbs breadcrumbs={breadcrumbs} />
                             </div>
                         )}
+                        </div>
 
-                        <div ref={setActionsEl} className="flex shrink-0 items-center gap-3" />
+                        {/* En móvil las acciones bajan a su propia fila (scroll horizontal si no caben); vacío no ocupa espacio */}
+                        <div ref={setActionsEl} className="no-scrollbar flex w-full min-w-0 items-center gap-3 overflow-x-auto empty:hidden *:shrink-0 md:w-auto md:shrink md:justify-end" />
                     </div>
                 </header>
             </div>

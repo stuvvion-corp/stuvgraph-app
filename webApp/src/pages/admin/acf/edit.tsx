@@ -380,7 +380,7 @@ export default function Edit({
                             </div>
                         )}
 
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                             <label className="flex items-center gap-2 text-sm cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -400,7 +400,7 @@ export default function Edit({
                             </label>
 
                             <div className="flex items-center gap-2">
-                                <label className="text-xs font-semibold uppercase text-neutral-500">
+                                <label className="text-xs font-semibold whitespace-nowrap uppercase text-neutral-500">
                                     Order
                                 </label>
 

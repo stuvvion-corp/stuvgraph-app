@@ -106,13 +106,13 @@ export default function Edit({ cpt, entry, locales = ['en'], defaultLocale = 'en
     };
 
     return (
-        <div className="inset-0 flex h-full bg-neutral-100 dark:bg-neutral-950 overflow-hidden">
+        <div className="inset-0 flex flex-col lg:h-full lg:flex-row lg:overflow-hidden">
 
             {/* ───────── MAIN ───────── */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
 
                 {/* Scroll area */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 lg:overflow-y-auto">
                     <div className="max-w-full mx-auto px-6 py-8 space-y-6">
 
                         {/* TITLE */}
@@ -211,7 +211,7 @@ export default function Edit({ cpt, entry, locales = ['en'], defaultLocale = 'en
             </div>
 
             {/* ───────── SIDEBAR ───────── */}
-            <div className="w-72 xl:w-80 flex-shrink-0 bg-white dark:bg-neutral-900 border-l overflow-y-auto">
+            <div className="w-full shrink-0 border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
 
                 <div className="p-4 space-y-4">
 

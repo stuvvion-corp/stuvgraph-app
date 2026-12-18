@@ -319,12 +319,14 @@ export function Segmented<T extends string>({
     format?: (v: T) => string;
 }) {
     const i = Math.max(0, options.indexOf(value));
+    // Columnas iguales al ancho de la opción más larga (w-max + 1fr); si no caben, scroll horizontal en vez de partir texto.
     return (
+        <div className="no-scrollbar max-w-full overflow-x-auto">
         <div
             role="radiogroup"
             aria-label={label}
-            className="glass-pill relative grid rounded-xl p-1"
-            style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+            className="glass-pill relative grid w-max rounded-xl p-1"
+            style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}
         >
             <span
                 aria-hidden
@@ -339,13 +341,14 @@ export function Segmented<T extends string>({
                     aria-checked={o === value}
                     onClick={() => onChange(o)}
                     className={cn(
-                        'relative z-10 rounded-lg px-3.5 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                        'relative z-10 rounded-lg px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                         o === value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                     )}
                 >
                     {format ? format(o) : o.toUpperCase()}
                 </button>
             ))}
+        </div>
         </div>
     );
 }

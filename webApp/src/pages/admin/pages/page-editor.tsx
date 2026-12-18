@@ -215,14 +215,14 @@ export default function PageEditor({
     const contentErrorMessage = (errors as any)[contentErrorKey];
 
     return (
-        <div className="inset-0 flex bg-neutral-100 dark:bg-neutral-950 overflow-x-auto h-full">
+        <div className="inset-0 flex flex-col lg:h-full lg:flex-row lg:overflow-x-auto">
             {/* flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4 */}
 
             {/* ── Main area ─────────────────────────────────────────────────────── */}
-            <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+            <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
 
                 {/* Scrollable content */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 lg:overflow-y-auto">
                     <div className="max-w-full mx-auto px-6 py-8 space-y-6">
 
                         {/* Title field */}
@@ -416,7 +416,7 @@ export default function PageEditor({
             </div>
 
             {/* ── Right Sidebar ──────────────────────────────────────────────────── */}
-            <div className="w-72 xl:w-80 shrink-0 bg-white dark:bg-neutral-900 border-l border-sidebar-border/70 overflow-y-auto flex flex-col">
+            <div className="flex w-full shrink-0 flex-col border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
 
                 {/* Publish box */}
                 <div className="border-b border-sidebar-border/60">

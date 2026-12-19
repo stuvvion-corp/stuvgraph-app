@@ -56,7 +56,7 @@ export default function AuthSplitLayout({ title, description, children, tabs }: 
                     </header>
 
                     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 py-8">
-                        {tabs && <Tabs />}
+                        {/*{tabs && <Tabs />}*/}
                         <div className="space-y-2 text-center">
                             <h1 className="text-3xl leading-tight font-semibold tracking-tight">{title}</h1>
                             <p className="text-balance text-sm text-muted-foreground">{description}</p>

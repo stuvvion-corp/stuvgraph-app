@@ -42,7 +42,7 @@ export default function Dashboard(props: Props) {
             <Head title={isPlatform ? 'Platform dashboard' : 'Dashboard'} />
             {/* -mt/pt = alto del header fijo: el fondo ambiental arranca detrás de él, sin corte */}
             <div className="relative isolate -mt-[76px] min-h-full pt-[76px]">
-                <div className="mx-auto max-w-[1400px] space-y-6 p-6 pt-10 lg:p-8 lg:pt-12">
+                <div className="w-full space-y-6 p-4 pt-6 sm:p-6">
                     <HeaderActions>
                         <Segmented label="Time period" value={props.period as Period} options={PERIODS} onChange={go} />
                     </HeaderActions>

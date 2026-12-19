@@ -40,8 +40,8 @@ export function ScoreRing({ score, size = 132 }: { score: number | null; size?: 
     const color = score === null ? 'oklch(0.7 0.02 260)' : toneColor(value);
 
     return (
-        <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+        <div className="relative shrink-0" style={{ width: size, height: size }}>
+            <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden>
                 <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeOpacity=".1" strokeWidth="8" />
                 <circle
                     cx="50"
@@ -52,12 +52,12 @@ export function ScoreRing({ score, size = 132 }: { score: number | null; size?: 
                     strokeWidth="8"
                     strokeLinecap="round"
                     strokeDasharray={`${(value / 100) * c} ${c}`}
-                    style={{ filter: `drop-shadow(0 0 6px ${color})`, transition: 'stroke-dasharray .7s ease' }}
+                    style={{ transition: 'stroke-dasharray .7s ease' }}
                 />
             </svg>
-            <div className="text-center">
-                <p className="text-3xl font-semibold tabular-nums leading-none">{score ?? '—'}</p>
-                <p className="mt-1 text-xs text-muted-foreground">SEO score</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
+                <span className="text-3xl font-semibold tabular-nums leading-none">{score ?? '—'}</span>
+                <span className="text-xs leading-none text-muted-foreground">SEO score</span>
             </div>
         </div>
     );

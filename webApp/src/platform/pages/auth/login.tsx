@@ -23,7 +23,7 @@ export default function Login() {
     const busy = snap.status === 'SIGNING_IN';
 
     return (
-        <AuthLayout title={t('signInTitle')} description={t('signInHint')}>
+        <AuthLayout title={t('signInTitle')} description={t('signInHint')} tabs>
             {snap.message && <Alert variant="destructive" role="alert">{snap.message}</Alert>}
             <AuthForm
                 submitLabel={busy ? t('loading') : t('signIn')}

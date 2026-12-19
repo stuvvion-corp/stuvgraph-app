@@ -48,8 +48,8 @@ function Tabs() {
 /** Split sign-in: a light card with the form on the left and the brand panel on the right. */
 export default function AuthSplitLayout({ title, description, children, tabs }: { title: string; description: string; children: ReactNode; tabs?: boolean }) {
     return (
-        <div className="min-h-dvh bg-muted p-3 text-foreground sm:p-6">
-            <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-[1200px] overflow-hidden rounded-3xl bg-background p-3 shadow-xl sm:min-h-[calc(100dvh-3rem)] lg:grid-cols-2 lg:gap-3">
+        <div className="min-h-dvh bg-muted text-foreground">
+            <div className="grid min-h-dvh w-full overflow-hidden bg-background p-3 lg:grid-cols-2 lg:gap-3">
                 <main className="flex flex-col px-4 py-4 sm:px-12">
                     <header className="flex h-16 items-center">
                         <Link to="/" className="flex items-center"><AppLogo /></Link>

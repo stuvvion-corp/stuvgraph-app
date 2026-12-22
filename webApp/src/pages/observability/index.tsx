@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { bridgeFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -7,10 +8,11 @@ type Props = {
     plan: { name: string; limits: Record<string, number | null> };
     dataBase: string;
     endpoints: Record<string, string>;
+    /** Secciones que la API ya atiende. */
+    tabs: readonly (typeof TABS)[number][];
 };
 type Call = (method: string, path: string, body?: unknown, q?: Record<string, unknown>) => Promise<any>;
 
-const xsrf = () => decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 const n = (v: unknown) => Number(v ?? 0).toLocaleString();
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 const input = 'h-9 w-full rounded-md border bg-transparent px-3 text-sm';
@@ -21,10 +23,8 @@ function useCall(base: string): Call {
     return useCallback(
         async (method, path, body, q) => {
             const qs = q ? '?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])) : '';
-            const res = await fetch(`${base}/${path}${qs}`, {
+            const res = await bridgeFetch(`${base}/${path}${qs}`, {
                 method,
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
                 body: body ? JSON.stringify(body) : undefined,
             });
             if (res.status === 204) return null;
@@ -89,13 +89,13 @@ function Overview({ call }: { call: Call }) {
             <div className="rounded-xl border p-4">
                 <div className="flex h-32 items-end gap-px">
                     {d.series.map((s: any) => (
-                        <div key={s.t} title={`${s.t}: ${s.requests} req, ${s.errors} errors, p95 ${s.p95} ms`} className="flex flex-1 flex-col justify-end">
+                        <div key={s.t} title={`${s.t}: ${s.requests} req, ${s.errors} errors, p95 ${s.p95} ms`} className="flex h-full flex-1 flex-col justify-end">
                             <div className="bg-red-500/80" style={{ height: `${(s.errors / max) * 100}%` }} />
                             <div className="bg-emerald-500/70" style={{ height: `${((s.requests - s.errors) / max) * 100}%` }} />
                         </div>
                     ))}
                 </div>
-                {!d.series.length && <p className="text-center text-sm text-muted-foreground">No requests in this period.</p>}
+                {!t.requests && <p className="text-center text-sm text-muted-foreground">No requests in this period.</p>}
             </div>
             <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase text-muted-foreground"><tr><th>Route</th><th>Req</th><th>Error %</th><th>Avg</th><th>p95</th></tr></thead>
@@ -175,7 +175,7 @@ function Logs({ call }: { call: Call }) {
                             <td className="font-mono text-xs">{r.route}</td>
                             <td className={cn('font-mono', r.status >= 500 ? 'text-red-500' : r.status >= 400 ? 'text-amber-500' : 'text-emerald-500')}>{r.status}</td>
                             <td>{r.duration_ms} ms</td>
-                            <td className="text-xs text-muted-foreground">{r.query_count} q</td>
+                            <td className="text-xs text-muted-foreground">{r.credential}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -187,7 +187,7 @@ function Logs({ call }: { call: Call }) {
                     <h3 className="font-mono text-sm">{detail.log.method} {detail.log.path}</h3>
                     <p className="mb-4 text-xs text-muted-foreground">{detail.log.status} · {detail.log.duration_ms} ms · id {detail.log.request_id}</p>
                     {detail.log.error && <pre className="mb-4 overflow-auto rounded-lg bg-red-500/10 p-3 text-xs text-red-500">{detail.log.error}</pre>}
-                    <Waterfall log={detail.log} trace={detail.trace} />
+                    {detail.trace !== undefined && <Waterfall log={detail.log} trace={detail.trace} />}
                 </div>
             )}
         </div>
@@ -366,7 +366,7 @@ function Usage({ call, canManage }: { call: Call; canManage: boolean }) {
     );
 }
 
-export default function Observability({ canManage, plan, dataBase, endpoints }: Props) {
+export default function Observability({ canManage, dataBase, endpoints, tabs }: Props) {
     const call = useCall(dataBase);
     const [tab, setTab] = useState<(typeof TABS)[number]>('overview');
 
@@ -376,10 +376,10 @@ export default function Observability({ canManage, plan, dataBase, endpoints }: 
             <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
                 <div className="flex items-end justify-between">
                     <h1 className="text-3xl font-semibold tracking-tight">Observability</h1>
-                    <p className="text-sm text-muted-foreground">{plan.name} · {plan.limits.log_retention_days ?? 90} day(s) retention</p>
+                    <p className="text-sm text-muted-foreground">Requests made with your API keys</p>
                 </div>
                 <div className="flex gap-1 border-b">
-                    {TABS.map((t) => (
+                    {tabs.map((t) => (
                         <button key={t} onClick={() => setTab(t)} className={cn('px-3 py-2 text-sm capitalize', t === tab ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground')}>{t}</button>
                     ))}
                 </div>

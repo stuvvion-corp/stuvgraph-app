@@ -7,7 +7,7 @@ import { api, ApiError } from '@/platform/api';
 import { selectProject, session } from '@/platform/session';
 import { currentProject, invalidate, me, personEmail, personName, permissionsOf, projects, settings, teamOf, types } from '../context';
 import { countOf, ensureBase, isGroup, listAll, saveGroup, slugify, type TypeWithMeta } from '../content';
-import { back, fail, json, page, redirect, route, toast, type Ctx } from '../server';
+import { back, fail, json, page, redirect, route, toast, type Ctx, type Method } from '../server';
 
 const MANAGER = (import.meta.env.VITE_STUVVION_MANAGER_URL as string | undefined) ?? '';
 const managedElsewhere = () => back('Users, roles and invitations are managed in Stuvvion Manager.', 'info');
@@ -302,8 +302,11 @@ function snake(v: any): any {
 /** La pantalla añade la `Z` de UTC al pintar la hora. */
 const requestLog = (r: any) => ({ ...snake(r.attributes), id: Number(r.id), created_at: String(r.attributes.createdAt).replace(/Z$/, '') });
 const OBS = 'api/v1/observability';
+const API_BASE = String(import.meta.env.VITE_STUVGRAPH_API_BASE_URL ?? '');
+/** Detrás de Nginx la versión ya va en la base (`/v2`); en local la API atiende en `/api/v1`. */
+const PUBLIC_API = /\/v\d+$/.test(API_BASE) ? API_BASE : `${API_BASE}/api/v1`;
 /** Son peticiones de datos: un error de la API (plan, permiso) se muestra dentro de la pantalla, no como página de error. */
-const obsData = (path: string, handler: (ctx: Ctx) => Promise<unknown>) => route('get', `/{current_team}/observability/data/${path}`, async (ctx) => {
+const obsData = (path: string, handler: (ctx: Ctx) => Promise<unknown>, method: Method = 'get') => route(method, `/{current_team}/observability/data/${path}`, async (ctx) => {
     try { return json(await handler(ctx)); } catch (e) {
         if (e instanceof ApiError) return json({ message: e.message }, e.status);
         throw e;
@@ -311,8 +314,8 @@ const obsData = (path: string, handler: (ctx: Ctx) => Promise<unknown>) => route
 });
 
 route('get', '/{current_team}/observability', async (ctx) => page('observability/index', {
-    canManage: false, plan: { name: 'StuvGraph', limits: {} }, dataBase: `/${ctx.team}/observability/data`,
-    endpoints: { sdk: '', ingest: '', docs: '', drain: '' }, tabs: ['overview', 'logs'],
+    canManage: (await me()).canManage, plan: { name: 'StuvGraph', limits: {} }, dataBase: `/${ctx.team}/observability/data`,
+    endpoints: { sdk: `${PUBLIC_API}/public/observability/sdk.js` }, tabs: ['overview', 'logs', 'web', 'sites'],
 }));
 obsData('overview', async (ctx) => {
     const o = (await api.get<any>(`${OBS}/overview`, { period: ctx.query.get('period') })).data.attributes;
@@ -324,6 +327,11 @@ obsData('logs', async (ctx) => {
     return { data: r.data.map(requestLog), next_before_id: r.meta?.nextBeforeId ?? null };
 });
 obsData('logs/{id}', async (ctx) => ({ log: requestLog((await api.get<any>(`${OBS}/logs/${ctx.params.id}`)).data) }));
+const site = (r: any) => ({ id: r.id, ...r.attributes });
+obsData('web', async (ctx) => (await api.get<any>(`${OBS}/web`, { period: ctx.query.get('period'), site: ctx.query.get('site') })).data.attributes);
+obsData('sites', async () => (await api.get<any>(`${OBS}/sites`)).data.map(site));
+obsData('sites', async (ctx) => site((await api.post<any>(`${OBS}/sites`, { name: ctx.data.name, domain: ctx.data.domain })).data), 'post');
+obsData('sites/{id}', async (ctx) => { await api.del(`${OBS}/sites/${ctx.params.id}`); return {}; }, 'delete');
 route(['get', 'post', 'put', 'patch', 'delete'], '/{current_team}/observability/data/{rest}', () => json({ message: 'Not available yet.' }, 404));
 route('get', '/platform', () => redirect('/'));
 route('get', '/platform/tenants', () => redirect('/'));

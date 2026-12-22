@@ -1,7 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { bridgeFetch } from '@/lib/api';
+import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Period, useCall, useLoad, type Call } from './shared';
+import { Sites, WebAnalytics } from './web';
 
 type Props = {
     canManage: boolean;
@@ -11,30 +12,12 @@ type Props = {
     /** Secciones que la API ya atiende. */
     tabs: readonly (typeof TABS)[number][];
 };
-type Call = (method: string, path: string, body?: unknown, q?: Record<string, unknown>) => Promise<any>;
 
 const n = (v: unknown) => Number(v ?? 0).toLocaleString();
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 const input = 'h-9 w-full rounded-md border bg-transparent px-3 text-sm';
 const btn = 'h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50';
-const TABS = ['overview', 'logs', 'vitals', 'alerts', 'connect', 'usage'] as const;
-
-function useCall(base: string): Call {
-    return useCallback(
-        async (method, path, body, q) => {
-            const qs = q ? '?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])) : '';
-            const res = await bridgeFetch(`${base}/${path}${qs}`, {
-                method,
-                body: body ? JSON.stringify(body) : undefined,
-            });
-            if (res.status === 204) return null;
-            const json = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(json.message ?? json.errors?.[0]?.detail ?? `HTTP ${res.status}`);
-            return json;
-        },
-        [base],
-    );
-}
+const TABS = ['overview', 'logs', 'web', 'alerts', 'sites', 'usage'] as const;
 
 const Card = ({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) => (
     <div className="rounded-xl border bg-muted/20 p-4">
@@ -43,30 +26,6 @@ const Card = ({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
         {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
     </div>
 );
-
-function Period({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-    return (
-        <div className="flex rounded-lg border bg-muted/30 p-0.5 text-sm">
-            {['1h', '24h', '7d', '30d'].map((p) => (
-                <button key={p} onClick={() => onChange(p)} className={cn('rounded-md px-3 py-1 uppercase', p === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
-                    {p}
-                </button>
-            ))}
-        </div>
-    );
-}
-
-function useLoad(fn: () => Promise<any>, deps: unknown[]) {
-    const [data, setData] = useState<any>(null);
-    const [error, setError] = useState('');
-    useEffect(() => {
-        setData(null);
-        setError('');
-        fn().then(setData).catch((e) => setError(e.message));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, deps);
-    return { data, error, reload: () => fn().then(setData) };
-}
 
 function Overview({ call }: { call: Call }) {
     const [period, setPeriod] = useState('24h');
@@ -194,28 +153,6 @@ function Logs({ call }: { call: Call }) {
     );
 }
 
-function Vitals({ call }: { call: Call }) {
-    const [period, setPeriod] = useState('24h');
-    const { data: d, error } = useLoad(() => call('GET', 'web-vitals', undefined, { period }), [period]);
-    if (error) return <p className="text-sm text-red-500">{error}</p>;
-    if (!d) return <p className="text-sm text-muted-foreground">Loading…</p>;
-    return (
-        <div className="space-y-6">
-            <div className="flex justify-end"><Period value={period} onChange={setPeriod} /></div>
-            <div className="grid gap-3 md:grid-cols-5">
-                {d.vitals.map((v: any) => (
-                    <Card key={v.name} label={`${v.name} p75`} value={v.p75} sub={`${n(v.samples)} samples · ${v.poor} poor`} />
-                ))}
-            </div>
-            {!d.vitals.length && <p className="text-sm text-muted-foreground">No data yet. Connect a project in the Connect tab.</p>}
-            <div className="grid gap-6 md:grid-cols-2">
-                <div><h3 className="mb-2 text-sm font-medium">Slowest pages (LCP p75)</h3>{d.slowest_pages_lcp.map((p: any) => <p key={p.path} className="flex justify-between border-t py-1 font-mono text-xs"><span>{p.path}</span><span>{p.p75} ms</span></p>)}</div>
-                <div><h3 className="mb-2 text-sm font-medium">Top pages</h3>{d.top_pages.map((p: any) => <p key={p.path} className="flex justify-between border-t py-1 font-mono text-xs"><span>{p.path}</span><span>{n(p.views)}</span></p>)}</div>
-            </div>
-        </div>
-    );
-}
-
 function Alerts({ call, canManage }: { call: Call; canManage: boolean }) {
     const { data, reload, error } = useLoad(() => call('GET', 'alerts'), []);
     const [form, setForm] = useState({ name: '', metric: 'error_rate', threshold: 2, window_minutes: 5, channel: 'email', target: '' });
@@ -246,73 +183,6 @@ function Alerts({ call, canManage }: { call: Call; canManage: boolean }) {
                     <input className={input} placeholder={form.channel === 'email' ? 'you@company.com' : 'https://…'} value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} />
                     <button className={btn} onClick={create}>Create alert</button>
                     {msg && <p className="text-sm text-red-500 md:col-span-2">{msg}</p>}
-                </div>
-            )}
-        </div>
-    );
-}
-
-function Connect({ call, canManage, endpoints }: { call: Call; canManage: boolean; endpoints: Record<string, string> }) {
-    const { data, reload } = useLoad(() => call('GET', 'projects'), []);
-    const [form, setForm] = useState({ name: '', url: '', framework: '' });
-    const [key, setKey] = useState<{ id: number; key: string } | null>(null);
-    const [msg, setMsg] = useState('');
-    const [docs, setDocs] = useState<any>(null);
-    const [fw, setFw] = useState('nextjs');
-
-    useEffect(() => { fetch(`${endpoints.docs}?locale=${document.documentElement.lang === 'es' ? 'es' : 'en'}`).then((r) => r.json()).then(setDocs); }, []);
-
-    const create = () =>
-        call('POST', 'projects', form).then((r) => { setKey({ id: r.data.id, key: r.ingest_key }); setForm({ name: '', url: '', framework: '' }); reload(); }).catch((e) => setMsg(e.message));
-    const current = docs?.frameworks.find((f: any) => f.id === fw);
-
-    return (
-        <div className="space-y-6">
-            {key && (
-                <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
-                    Copy your ingest key now — it will not be shown again:
-                    <pre className="mt-2 overflow-auto rounded bg-background p-2 font-mono text-xs">{key.key}</pre>
-                </div>
-            )}
-            {data?.data.map((p: any) => (
-                <div key={p.id} className="space-y-2 rounded-lg border p-4 text-sm">
-                    <div className="flex items-center justify-between">
-                        <p className="font-medium">{p.name} <span className="text-xs text-muted-foreground">{p.key_prefix}… · {p.last_seen_at ? `last event ${new Date(p.last_seen_at).toLocaleString()}` : 'no events yet'}</span></p>
-                        {canManage && (
-                            <span className="space-x-3 text-xs">
-                                <button onClick={() => call('POST', `projects/${p.id}/rotate-key`).then((r) => { setKey({ id: p.id, key: r.ingest_key }); reload(); })}>Rotate key</button>
-                                <button className="text-red-500" onClick={() => call('DELETE', `projects/${p.id}`).then(reload)}>Delete</button>
-                            </span>
-                        )}
-                    </div>
-                    <p className="font-mono text-xs text-muted-foreground">Drain URL: {endpoints.drain}/{p.id} {p.drain_configured ? '· configured' : '· not configured'}</p>
-                </div>
-            ))}
-            {canManage && (
-                <div className="grid gap-2 rounded-lg border p-4 md:grid-cols-4">
-                    <input className={input} placeholder="Project name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                    <input className={input} placeholder="https://your-site.com" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-                    <input className={input} placeholder="Framework (optional)" value={form.framework} onChange={(e) => setForm({ ...form, framework: e.target.value })} />
-                    <button className={btn} onClick={create}>Connect project</button>
-                    {msg && <p className="text-sm text-red-500 md:col-span-4">{msg}</p>}
-                </div>
-            )}
-            {docs && (
-                <div className="space-y-3 rounded-xl border p-4">
-                    <h3 className="font-medium">{docs.sections[1].title}</h3>
-                    <ol className="list-decimal space-y-1 pl-5 text-sm">{docs.sections[1].steps.map((s: string) => <li key={s}>{s}</li>)}</ol>
-                    <div className="flex flex-wrap gap-1">
-                        {docs.frameworks.map((f: any) => (
-                            <button key={f.id} onClick={() => setFw(f.id)} className={cn('rounded-md border px-2 py-1 text-xs', f.id === fw && 'bg-primary text-primary-foreground')}>{f.name}</button>
-                        ))}
-                    </div>
-                    {current && (
-                        <>
-                            <p className="font-mono text-xs text-muted-foreground">{current.file}</p>
-                            <pre className="overflow-auto rounded-lg border bg-muted/30 p-3 text-xs">{current.code}</pre>
-                            {current.note && <p className="text-xs text-muted-foreground">{current.note}</p>}
-                        </>
-                    )}
                 </div>
             )}
         </div>
@@ -374,20 +244,20 @@ export default function Observability({ canManage, dataBase, endpoints, tabs }: 
         <>
             <Head title="Observability" />
             <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
-                <div className="flex items-end justify-between">
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
                     <h1 className="text-3xl font-semibold tracking-tight">Observability</h1>
-                    <p className="text-sm text-muted-foreground">Requests made with your API keys</p>
+                    <p className="text-sm text-muted-foreground">Your API traffic and your sites' visits</p>
                 </div>
-                <div className="flex gap-1 border-b">
+                <div className="flex gap-1 overflow-x-auto border-b no-scrollbar">
                     {tabs.map((t) => (
                         <button key={t} onClick={() => setTab(t)} className={cn('px-3 py-2 text-sm capitalize', t === tab ? 'border-b-2 border-primary font-medium' : 'text-muted-foreground')}>{t}</button>
                     ))}
                 </div>
                 {tab === 'overview' && <Overview call={call} />}
                 {tab === 'logs' && <Logs call={call} />}
-                {tab === 'vitals' && <Vitals call={call} />}
+                {tab === 'web' && <WebAnalytics call={call} onConnect={() => setTab('sites')} />}
                 {tab === 'alerts' && <Alerts call={call} canManage={canManage} />}
-                {tab === 'connect' && <Connect call={call} canManage={canManage} endpoints={endpoints} />}
+                {tab === 'sites' && <Sites call={call} canManage={canManage} sdk={endpoints.sdk} />}
                 {tab === 'usage' && <Usage call={call} canManage={canManage} />}
             </div>
         </>

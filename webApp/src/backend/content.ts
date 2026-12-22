@@ -12,7 +12,7 @@ export type Meta = {
     item?: boolean;
     group?: { slug?: string; contentType?: string; standalone?: boolean; label?: string | null; icon?: string | null };
     module?: { group: string };
-    fields?: Record<string, { ui?: string; options?: unknown; settings?: unknown; default?: unknown; instructions?: string | null; translatable?: boolean }>;
+    fields?: Record<string, { ui?: string; options?: unknown; settings?: unknown; default?: unknown; instructions?: string | null; translatable?: boolean; required?: boolean }>;
 };
 export type TypeWithMeta = ContentType & { meta?: Meta; sortOrder?: number };
 export type EntryRes = Res<Entry>;
@@ -108,25 +108,31 @@ export const groupContentType = (t: ContentType) => metaOf(t).group?.contentType
 export const moduleOf = (all: ContentType[], group: ContentType) => all.find((t) => metaOf(t).module?.group === group.apiId) ?? null;
 export const groupSlug = (t: ContentType) => metaOf(t).group?.slug ?? t.apiId;
 
-/** Campos de un grupo con la forma del CMS (incluidos subcampos de repetidores). */
-export function cmsFields(t: ContentType, all: ContentType[]) {
-    const m = metaOf(t);
-    return t.fields.map((f, order) => {
-        const fm = m.fields?.[f.name] ?? {};
-        const ui = uiOf(t, f);
-        const item = ui === 'repeater' && f.component ? all.find((x) => x.apiId === f.component) : undefined;
-        return {
-            id: f.name, name: f.name, label: f.label, type: ui, required: f.required, order,
-            options: fm.options ?? (f.validation?.options ? f.validation.options.map((o) => ({ label: o, value: o })) : null),
-            settings: fm.settings ?? null, instructions: f.description ?? fm.instructions ?? null, default_value: (fm.default as string) ?? null,
-            translatable: f.localized,
-            sub_fields: item ? item.fields.map((s, i) => ({
-                id: s.name, name: s.name, label: s.label, type: uiOf(item, s), required: s.required, order: i,
-                options: metaOf(item).fields?.[s.name]?.options ?? null, settings: metaOf(item).fields?.[s.name]?.settings ?? null, translatable: s.localized,
-            })) : [],
-        };
-    });
+const TEXT_WIDGETS = ['text', 'textarea', 'wysiwyg'];
+
+/**
+ * Un campo con la forma del CMS. `localized` y `required` de la API son siempre false dentro de un componente (se validaría
+ * cada idioma por separado), así que manda lo guardado en `meta`. Sin ese dato (grupos importados con versiones antiguas) un
+ * texto se trata como traducible: tomarlo por compartido haría que editar un idioma sobrescribiera los demás.
+ */
+function cmsField(t: ContentType, f: FieldDef, order: number, all: ContentType[]): CmsField & { id: string; order: number } {
+    const fm = metaOf(t).fields?.[f.name] ?? {};
+    const ui = uiOf(t, f);
+    const item = ui === 'repeater' && f.component ? all.find((x) => x.apiId === f.component) : undefined;
+    return {
+        id: f.name, name: f.name, label: f.label, type: ui, required: f.required || !!fm.required, order,
+        options: fm.options ?? (f.validation?.options ? f.validation.options.map((o) => ({ label: o, value: o })) : null),
+        settings: fm.settings ?? null, instructions: f.description ?? fm.instructions ?? null, default_value: (fm.default as string) ?? null,
+        translatable: fm.translatable ?? (f.localized || TEXT_WIDGETS.includes(ui)),
+        sub_fields: item ? item.fields.map((s, i) => cmsField(item, s, i, all)) : [],
+    };
 }
+
+/** Campos de un grupo con la forma del CMS (incluidos subcampos de repetidores). */
+export const cmsFields = (t: ContentType, all: ContentType[]) => t.fields.map((f, i) => cmsField(t, f, i, all));
+
+/** Lo que el editor necesita de un campo y la API no guarda en su definición. */
+const fieldMeta = (f: CmsField) => ({ ui: f.type, options: f.options ?? null, settings: f.settings ?? null, default: f.default_value ?? null, translatable: f.translatable, required: !!f.required });
 
 type CmsField = { name: string; label: string; type: string; required?: boolean; options?: unknown; settings?: unknown; instructions?: string | null; default_value?: string | null; translatable?: boolean; sub_fields?: CmsField[] };
 
@@ -166,11 +172,11 @@ export async function saveGroup(input: {
     const defs: FieldDef[] = [];
     for (const f of input.fields) {
         const name = fieldName(f.name);
-        fieldsMeta[name] = { ui: f.type, options: f.options ?? null, settings: f.settings ?? null, default: f.default_value ?? null, translatable: f.translatable };
+        fieldsMeta[name] = fieldMeta(f);
         if (f.type === 'repeater') {
             const itemId = `${apiId}${pascal(name)}Item`.slice(0, 64);
             const subMeta: Meta['fields'] = {};
-            (f.sub_fields ?? []).forEach((s) => { subMeta[fieldName(s.name)] = { ui: s.type, options: s.options ?? null, settings: s.settings ?? null, translatable: s.translatable }; });
+            (f.sub_fields ?? []).forEach((s) => { subMeta[fieldName(s.name)] = fieldMeta(s); });
             await upsertType({ apiId: itemId, name: `${input.title} · ${f.label}`, kind: 'COMPONENT', fields: (f.sub_fields ?? []).map((s) => definition(s)), meta: { item: true, fields: subMeta } });
             defs.push(definition(f, itemId));
         } else defs.push(definition(f));

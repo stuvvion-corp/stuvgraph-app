@@ -3,11 +3,11 @@
  * Usuarios, roles e invitaciones viven en Stuvvion Manager (identidad única de la organización): aquí se muestran en
  * modo lectura y las altas o cambios llevan al portal.
  */
-import { api } from '@/platform/api';
+import { api, ApiError } from '@/platform/api';
 import { selectProject, session } from '@/platform/session';
 import { currentProject, invalidate, me, personEmail, personName, permissionsOf, projects, settings, teamOf, types } from '../context';
 import { countOf, ensureBase, isGroup, listAll, saveGroup, slugify, type TypeWithMeta } from '../content';
-import { back, fail, json, page, redirect, route, toast } from '../server';
+import { back, fail, json, page, redirect, route, toast, type Ctx } from '../server';
 
 const MANAGER = (import.meta.env.VITE_STUVVION_MANAGER_URL as string | undefined) ?? '';
 const managedElsewhere = () => back('Users, roles and invitations are managed in Stuvvion Manager.', 'info');
@@ -293,10 +293,38 @@ route(['patch'], '/{current_team}/system/roles/{role}/permissions/{permission}',
 
 // ------------------------------------------------------------------ Observabilidad y plataforma
 
+/** Atributos de la API (camelCase) → claves que espera la pantalla (snake_case). */
+function snake(v: any): any {
+    if (Array.isArray(v)) return v.map(snake);
+    if (!v || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/^errors([45])xx$/, 'errors_$1xx').toLowerCase(), snake(x)]));
+}
+/** La pantalla añade la `Z` de UTC al pintar la hora. */
+const requestLog = (r: any) => ({ ...snake(r.attributes), id: Number(r.id), created_at: String(r.attributes.createdAt).replace(/Z$/, '') });
+const OBS = 'api/v1/observability';
+/** Son peticiones de datos: un error de la API (plan, permiso) se muestra dentro de la pantalla, no como página de error. */
+const obsData = (path: string, handler: (ctx: Ctx) => Promise<unknown>) => route('get', `/{current_team}/observability/data/${path}`, async (ctx) => {
+    try { return json(await handler(ctx)); } catch (e) {
+        if (e instanceof ApiError) return json({ message: e.message }, e.status);
+        throw e;
+    }
+});
+
 route('get', '/{current_team}/observability', async (ctx) => page('observability/index', {
-    canManage: false, plan: { name: 'cms', limits: {} }, dataBase: `/${ctx.team}/observability/data`, endpoints: { sdk: '', ingest: '', docs: '', drain: '' },
+    canManage: false, plan: { name: 'StuvGraph', limits: {} }, dataBase: `/${ctx.team}/observability/data`,
+    endpoints: { sdk: '', ingest: '', docs: '', drain: '' }, tabs: ['overview', 'logs'],
 }));
-route(['get', 'post', 'put', 'patch', 'delete'], '/{current_team}/observability/data/{rest}', () => json({ message: 'Observability is not enabled for this project yet.', data: [] }, 404));
+obsData('overview', async (ctx) => {
+    const o = (await api.get<any>(`${OBS}/overview`, { period: ctx.query.get('period') })).data.attributes;
+    return { ...snake(o), series: o.series.map((s: any) => ({ t: s.at, requests: s.requests, errors: s.errors, p95: s.p95 })) };
+});
+obsData('logs', async (ctx) => {
+    const q = (k: string) => ctx.query.get(k);
+    const r = await api.get<any>(`${OBS}/logs`, { period: q('period'), status: q('status'), method: q('method'), q: q('q'), beforeId: q('before_id'), limit: q('limit') });
+    return { data: r.data.map(requestLog), next_before_id: r.meta?.nextBeforeId ?? null };
+});
+obsData('logs/{id}', async (ctx) => ({ log: requestLog((await api.get<any>(`${OBS}/logs/${ctx.params.id}`)).data) }));
+route(['get', 'post', 'put', 'patch', 'delete'], '/{current_team}/observability/data/{rest}', () => json({ message: 'Not available yet.' }, 404));
 route('get', '/platform', () => redirect('/'));
 route('get', '/platform/tenants', () => redirect('/'));
 

@@ -75,6 +75,7 @@ const ABILITY_TO_PERMISSIONS: Record<string, string[]> = {
     'media:write': ['create_media', 'update_media', 'delete_media'],
     'webhooks:manage': ['view_any_setting'],
     'ai:use': ['view_any_ai_insight'],
+    'observability:read': ['view_observability'],
 };
 
 export function permissionsOf(s: PanelSession): string[] {

@@ -26,6 +26,7 @@ import { IconSvgElement } from '@hugeicons/react';
 import {
     AiCloudIcon,
     Analytics02Icon,
+    Activity01Icon,
     SeoIcon,
     ApiIcon,
     BookOpen02Icon,
@@ -82,6 +83,7 @@ function AppSidebarContent() {
         'AI Insights': 'view_any_ai_insight',
         Analytics: 'view_any_analytics',
         'SEO tools': 'view_any_analytics',
+        Observability: 'view_observability',
         Settings: 'view_any_setting',
         Users: 'view_any_user',
         Roles: 'view_any_role',
@@ -170,6 +172,7 @@ function AppSidebarContent() {
         { title: 'AI Insights', icon: AiCloudIcon, href: aiInsightsIndex(teamSlug) },
         { title: 'Analytics', icon: Analytics02Icon, href: analyticsIndex(teamSlug) },
         { title: 'SEO tools', icon: SeoIcon, href: `/${teamSlug}/seo` },
+        { title: 'Observability', icon: Activity01Icon, href: `/${teamSlug}/observability` },
         {
             title: 'Settings',
             icon: Settings02Icon,

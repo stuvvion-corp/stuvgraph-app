@@ -183,7 +183,21 @@ const simple = (section: string, label: string, files: string[] = []) => async (
     await saveSection(section, ctx.data, files);
     return back(`${label} settings updated.`);
 };
-route('patch', '/{current_team}/settings/general', simple('general', 'General', ['logo', 'favicon']));
+/** Mismas reglas que aplica la API al crear el enlace: así el error se ve al guardar y no al pulsar "Preview". */
+function validPreviewUrl(value: string): boolean {
+    try {
+        const url = new URL(value);
+        const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+        return value.includes('{token}') && (url.protocol === 'https:' || (url.protocol === 'http:' && local));
+    } catch {
+        return false;
+    }
+}
+route('patch', '/{current_team}/settings/general', async (ctx) => {
+    const preview = String(ctx.data.preview_url ?? '').trim();
+    if (preview && !validPreviewUrl(preview)) return fail({ preview_url: 'Use an https address that includes {token}.' });
+    return simple('general', 'General', ['logo', 'favicon'])({ ...ctx, data: { ...ctx.data, preview_url: preview } });
+});
 route('patch', '/{current_team}/settings/seo', simple('seo', 'SEO', ['og_image']));
 route('patch', '/{current_team}/settings/storage', simple('storage', 'Storage'));
 route('patch', '/{current_team}/settings/advanced', simple('advanced', 'Advanced'));

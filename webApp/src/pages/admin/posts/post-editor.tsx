@@ -49,6 +49,7 @@ import {
     update as postUpdate,
 } from '@/routes/admin/posts';
 
+import { PreviewButton } from '@/components/admin/preview-button';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupInput, InputGroupTextarea } from '@/components/ui/input-group';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -514,6 +515,8 @@ export default function PostEditor({
                             >
                                 {processing ? 'Saving…' : isEdit ? 'Update Post' : 'Publish Post'}
                             </Button>
+
+                            {post && <PreviewButton type="post" id={post.id} locale={activeLocale} />}
 
                             <Button
                                 variant="destructive"

@@ -47,6 +47,7 @@ import {
     update as pageUpdate,
 } from '@/routes/admin/pages';
 
+import { PreviewButton } from '@/components/admin/preview-button';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -513,6 +514,8 @@ export default function PageEditor({
                             >
                                 {processing ? 'Saving…' : isEdit ? 'Update Page' : 'Publish Page'}
                             </Button>
+
+                            {page && <PreviewButton type="page" id={page.id} locale={activeLocale} />}
 
 
                             <Button

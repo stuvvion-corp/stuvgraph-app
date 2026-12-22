@@ -10,6 +10,7 @@ export interface GeneralSettings {
   date_format: string;
   time_format: string;
   homepage: string | null;
+  preview_url?: string | null;
   maintenance_mode: boolean;
 }
 

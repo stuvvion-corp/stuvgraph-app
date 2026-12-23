@@ -1,5 +1,6 @@
 /** Herramientas SEO, AI Insights, plugins, trabajos de IA, publicaciones en grupo, pruebas A/B y analítica. */
 import { api, ApiError } from '@/platform/api';
+import type { Product, Res } from '@/platform/types';
 import { currentProject, invalidate, settings, types } from '../context';
 import { entryByLocale, isGroup, listAll, projectLocales, slugify, upsertType } from '../content';
 import { analyze, check, schema, SCHEMA_TYPES } from '../seo';
@@ -173,6 +174,18 @@ route('get', '/{current_team}/entry-options/{type}', async (ctx) => {
     return json({ entries: rows.map((e) => ({
         id: e.id, title: String(e.attributes.values.title ?? e.attributes.values.name ?? e.attributes.slug ?? 'Untitled'), slug: e.attributes.slug ?? null, status: e.attributes.status, pending: !!e.attributes.pendingChanges,
     })) });
+});
+/** Productos de la tienda de StuvCommerce conectada. Sin tienda responde `connected: false`, para que el campo diga cómo conectarla. */
+route('get', '/{current_team}/products', async (ctx) => {
+    await projectLocales(ctx.team);
+    try {
+        const r = await api.get<{ data: Res<Product>[]; meta: { nextPage: number | null } }>('api/v1/commerce/products', { query: ctx.query.get('query'), ids: ctx.query.get('ids'), page: ctx.query.get('page') });
+        return json({ connected: true, products: r.data.map((p) => p.attributes), nextPage: r.meta.nextPage });
+    } catch (e) {
+        if (!(e instanceof ApiError)) throw e;
+        if (e.status === 409) return json({ connected: false, products: [], nextPage: null });
+        return json({ message: Object.values(e.errors)[0] ?? (e.status >= 500 ? 'StuvCommerce is not available right now.' : e.message) }, e.status || 503);
+    }
 });
 const SCREENS: Record<string, string> = { releases: 'admin/releases/index', 'ai-jobs': 'admin/ai-jobs/index', experiments: 'admin/experiments/index' };
 for (const [path, component] of Object.entries(SCREENS)) {

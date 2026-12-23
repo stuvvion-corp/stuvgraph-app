@@ -9,6 +9,7 @@ export const sendTestEmail = route('post', '/{current_team}/settings/email/test'
 export const updateStorage = route('patch', '/{current_team}/settings/storage');
 export const updateAdvanced = route('patch', '/{current_team}/settings/advanced');
 export const updateIntegration = route('patch', '/{current_team}/settings/integrations');
+export const updateCommerce = route('patch', '/{current_team}/settings/commerce');
 export const updateSecurity = route('patch', '/{current_team}/settings/security');
 export const destroySession = route('delete', '/{current_team}/settings/security/sessions/{sessionId}');
 export const storeApiKey = route('post', '/{current_team}/settings/api-keys');
@@ -25,4 +26,4 @@ export const runBackup = route('post', '/{current_team}/settings/backups/run');
 export const destroyBackup = route('delete', '/{current_team}/settings/backups/{backup}');
 export const downloadBackup = route('get', '/{current_team}/settings/backups/{backup}/download');
 export const runSystemAction = route('post', '/{current_team}/settings/system/{action}');
-export default { destroyApiKey, destroyBackup, destroySession, destroyWebhook, downloadBackup, generateSeoFile, index, regenerateApiKey, runBackup, runSystemAction, sendTestEmail, storeApiKey, storeWebhook, testWebhook, togglePlugin, updateAdvanced, updateApiKey, updateBackupSettings, updateEmail, updateGeneral, updateIntegration, updateLocalization, updateSecurity, updateSeo, updateStorage, updateWebhook };
+export default { destroyApiKey, destroyBackup, destroySession, destroyWebhook, downloadBackup, generateSeoFile, index, regenerateApiKey, runBackup, runSystemAction, sendTestEmail, storeApiKey, storeWebhook, testWebhook, togglePlugin, updateAdvanced, updateApiKey, updateBackupSettings, updateCommerce, updateEmail, updateGeneral, updateIntegration, updateLocalization, updateSecurity, updateSeo, updateStorage, updateWebhook };

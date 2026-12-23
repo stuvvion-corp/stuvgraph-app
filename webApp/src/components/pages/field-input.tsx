@@ -11,6 +11,7 @@ import {
     FileField,
     DateField,
     RelationField,
+    ProductField,
 } from './fields';
 
 export default function FieldInput({
@@ -95,6 +96,14 @@ export default function FieldInput({
                 <RelationField
                     value={value}
                     relations={field.relations ?? []}
+                    onChange={onChange}
+                />
+            );
+
+        case 'product':
+            return (
+                <ProductField
+                    value={Array.isArray(value) ? value : []}
                     onChange={onChange}
                 />
             );

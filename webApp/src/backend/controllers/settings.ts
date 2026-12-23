@@ -202,6 +202,24 @@ route('patch', '/{current_team}/settings/seo', simple('seo', 'SEO', ['og_image']
 route('patch', '/{current_team}/settings/storage', simple('storage', 'Storage'));
 route('patch', '/{current_team}/settings/advanced', simple('advanced', 'Advanced'));
 route('patch', '/{current_team}/settings/integrations', simple('integrations', 'Integration'));
+/** Tienda de StuvCommerce. Si la clave no sirve, la conexión queda apagada y el error se ve junto al campo. */
+route('patch', '/{current_team}/settings/commerce', async (ctx) => {
+    await currentProject(ctx.team);
+    const save = (enabled: boolean) => api.patch('api/v1/settings/integrations', { stuvcommerce_enabled: enabled, stuvcommerce_store_key: key }).finally(() => invalidate('settings'));
+    const key = String(ctx.data.store_key ?? '').trim();
+    if (!key) { await save(false); return back('Store disconnected.'); }
+    if (!key.startsWith('sck_')) return fail({ store_key: 'A store key starts with sck_.' });
+    await save(true);
+    try {
+        await api.get('api/v1/commerce/products');
+        return back('Store connected.');
+    } catch (e) {
+        if (!(e instanceof ApiError)) throw e;
+        if (e.status >= 500) return back('Saved, but StuvCommerce is not responding right now, so the key could not be checked.', 'warning');
+        await save(false);
+        return fail({ store_key: 'StuvCommerce does not accept this key. Copy it again from your store.' });
+    }
+});
 route('patch', '/{current_team}/settings/security', simple('security', 'Security'));
 route('patch', '/{current_team}/settings/localization', async (ctx) => {
     const { project } = await projectLocales(ctx.team);

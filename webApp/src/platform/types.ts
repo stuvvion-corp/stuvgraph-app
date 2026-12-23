@@ -2,6 +2,8 @@
 export type Doc<T> = { data: T; meta?: Record<string, unknown> };
 export type Res<A> = { type: string; id: string; attributes: A };
 
+/** Producto de la tienda de StuvCommerce conectada. En el contenido se guarda solo su `id`. */
+export type Product = { id: string; slug: string; name: string; brand?: string | null; currency: string; priceCents: number; maxPriceCents: number; imageUrl?: string | null; available: boolean; sku?: string | null };
 export type PanelSession = { subject: string; name?: string | null; email?: string | null; organizationId: string; role: string; canManage: boolean; projectId?: string | null; abilities: string[] };
 export type Project = { name: string; slug: string; defaultLocale: string; locales: string[]; createdAt: string };
 

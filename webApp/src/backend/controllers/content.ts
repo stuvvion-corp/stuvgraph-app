@@ -9,7 +9,7 @@ import {
 } from '../content';
 import { back, fail, json, page, redirect, route, type Ctx } from '../server';
 
-const FIELD_TYPES = ['text', 'textarea', 'wysiwyg', 'number', 'email', 'url', 'color', 'date', 'image', 'file', 'select', 'checkbox', 'radio', 'repeater', 'relation'];
+const FIELD_TYPES = ['text', 'textarea', 'wysiwyg', 'number', 'email', 'url', 'color', 'date', 'image', 'file', 'select', 'checkbox', 'radio', 'repeater', 'relation', 'product'];
 const CONTENT_TYPES = { post: 'Posts', page: 'Pages', any: 'All content types' };
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i;

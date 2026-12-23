@@ -14,6 +14,7 @@ import MediaUpload from "./media-upload";
 import FolderTree from "./folder-tree";
 import MediaSidebar from "./media-sidebar";
 import MediaTable from "./media-table";
+import { AltTextBatch } from "./alt-text-batch";
 import FolderCreateDialog from "./folder-create-dialog";
 import FolderEditDialog from "./folder-edit-dialog";
 import FolderDeleteDialog from "./folder-delete-dialog";
@@ -205,12 +206,17 @@ export default function MediaDialog({
                         {/* Main content */}
                         <div className="flex flex-col overflow-hidden min-h-0">
                             <div className="border-b p-4 space-y-4">
-                                <MediaToolbar
-                                    search={search}
-                                    view={view}
-                                    onSearch={setSearch}
-                                    onViewChange={setView}
-                                />
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <div className="min-w-64 flex-1">
+                                        <MediaToolbar
+                                            search={search}
+                                            view={view}
+                                            onSearch={setSearch}
+                                            onViewChange={setView}
+                                        />
+                                    </div>
+                                    <AltTextBatch folderId={folderId} onSaved={refreshMedia} />
+                                </div>
                                 <MediaUpload
                                     folderId={folderId}
                                     onUploaded={(item) =>

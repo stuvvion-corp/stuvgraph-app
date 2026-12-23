@@ -33,8 +33,6 @@ import {
     WorkflowSquare03Icon,
     LanguageSquareIcon,
     GlobeLockIcon,
-    LicenseDraftIcon,
-    CheckmarkSquare04Icon,
     Link04Icon,
     Layout07Icon,
     AddSquareIcon,
@@ -50,6 +48,10 @@ import {
 } from '@/routes/admin/posts';
 
 import { PreviewButton } from '@/components/admin/preview-button';
+import { PublishStatus } from '@/components/admin/publish-status';
+import { VersionHistory } from '@/components/admin/version-history';
+import { AiAssistant } from '@/components/ai/ai-assistant';
+import { suggestSeo } from '@/lib/ai';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupInput, InputGroupTextarea } from '@/components/ui/input-group';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -60,6 +62,7 @@ import { applyUpdate, localizeGroup, localizeSection, newSection } from '@/compo
 function buildInitial(locales: string[], post: PostItem | null) {
     const d: Record<string, any> = {
         status: post?.status ?? 'draft',
+        publish_at: post?.publish_at ?? null,
         slug: post?.slug ?? "",
         sections: post?.sections ?? [],
     };
@@ -95,7 +98,6 @@ export default function PostEditor({
     const [selectedGroup, setSelectedGroup] = useState("");
     const [showAddSection, setShowAddSection] = useState(false);
     const [seoOpen, setSeoOpen] = useState(false);
-    const [discussionOpen, setDiscussionOpen] = useState(false);
     const [editingPermalink, setEditingPermalink] = useState(false);
 
     const baseUrl = `${window.location.origin}/posts`;
@@ -111,6 +113,8 @@ export default function PostEditor({
         processing,
         errors,
     } = form;
+
+    const patchData = (patch: Record<string, unknown>) => setData((prev: any) => ({ ...prev, ...patch }));
 
     const sections: ContentSection[] =
         ((data as any).sections as ContentSection[]) ?? [];
@@ -332,6 +336,17 @@ export default function PostEditor({
                                     Post Content
                                 </FieldLabel>
 
+                                <div className="flex justify-end">
+                                    <AiAssistant
+                                        data={data as any}
+                                        locale={activeLocale}
+                                        locales={locales}
+                                        defaultLocale={defaultLocale}
+                                        groups={availableGroups}
+                                        onApply={patchData}
+                                    />
+                                </div>
+
                                 <WysiwygField
                                     value={contentForLocale}
                                     onChange={(html) =>
@@ -463,30 +478,17 @@ export default function PostEditor({
                                 </div>
                             )}
                         </div>
-                        <div className="flex items-center justify-between text-sm">
+                        <div className="flex flex-wrap items-center justify-between text-sm">
                             <span className="text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
                                 <HugeiconsIcon icon={WorkflowSquare03Icon} size={20} />
                                 <Label>Status</Label>
                             </span>
-                            <Select
-                                value={(data as any).status}
-                                onValueChange={(value) => setData('status' as any, value)}
-                            >
-                                <SelectTrigger className="w-[150px] text-xs rounded-full py-1">
-                                    <SelectValue placeholder="Select status" />
-                                </SelectTrigger>
-
-                                <SelectContent position='popper' align='end'>
-                                    <SelectItem value="draft" className="text-xs cursor-pointer focus:bg-neutral-100 dark:focus:bg-neutral-800">
-                                        <HugeiconsIcon icon={LicenseDraftIcon} />
-                                        <Label className='text-xs'>Draft</Label>
-                                    </SelectItem>
-                                    <SelectItem value="published" className="text-xs cursor-pointer focus:bg-neutral-100 dark:focus:bg-neutral-800">
-                                        <HugeiconsIcon icon={CheckmarkSquare04Icon} />
-                                        <Label className='text-xs'>Published</Label>
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <PublishStatus
+                                status={(data as any).status}
+                                publishAt={(data as any).publish_at}
+                                error={(errors as any).publish_at}
+                                onChange={(patch) => patchData(patch)}
+                            />
                         </div>
 
                         <div className="flex items-center justify-between text-sm">
@@ -518,6 +520,10 @@ export default function PostEditor({
 
                             {post && <PreviewButton type="post" id={post.id} locale={activeLocale} />}
 
+                            {post && (
+                                <VersionHistory plural="posts" id={post.id} locales={locales} current={data as any} onLoad={patchData} />
+                            )}
+
                             <Button
                                 variant="destructive"
                                 onClick={onClose}
@@ -546,28 +552,12 @@ export default function PostEditor({
                             fallbackTitle={String((data as any)[`title_${defaultLocale}`] ?? '')}
                             slug={(data as any).slug}
                             baseUrl={baseUrl}
+                            onSuggest={async () => {
+                                const source = data as any;
+                                const s = await suggestSeo(String(source[`title_${defaultLocale}`] ?? ''), String(source[`content_${defaultLocale}`] ?? ''), defaultLocale);
+                                patchData({ seo: { ...source.seo, title: s.title, description: s.description }, ...(source.slug ? {} : { slug: s.slug }) });
+                            }}
                         />
-                    )}
-                </div>
-
-                {/* Discussion */}
-                <div className="border-b border-sidebar-border/60">
-                    <button
-                        type="button"
-                        className="w-full flex items-center justify-between px-4 py-3 bg-neutral-50 dark:bg-neutral-800/60 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                        onClick={() => setDiscussionOpen(s => !s)}
-                    >
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Discussion</h3>
-                        {discussionOpen ? <ChevronUp className="w-4 h-4 text-neutral-400" /> : <ChevronDown className="w-4 h-4 text-neutral-400" />}
-                    </button>
-                    {discussionOpen && (
-                        <div className="p-4 space-y-2">
-                            {['Allow comments', 'Allow trackbacks'].map(label => (
-                                <label key={label} className="flex items-center gap-2 text-sm cursor-pointer">
-                                    <input type="checkbox" className="rounded border-sidebar-border/70" /> {label}
-                                </label>
-                            ))}
-                        </div>
                     )}
                 </div>
 

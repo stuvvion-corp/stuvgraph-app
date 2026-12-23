@@ -17,8 +17,8 @@ apps nativas.
 - **Acceso** con la cuenta de cliente de STUVVION (Management). El rol de la organización decide los permisos: OWNER/ADMIN todo; EDITOR/MEMBER contenido, medios e IA; el resto lectura.
 - **Proyectos** de la organización: crear (OWNER/ADMIN), elegir el activo, idiomas.
 - **Tipos de contenido**: colecciones, tipos únicos y componentes; 19 tipos de campo, validaciones, relaciones, componentes repetibles y zonas dinámicas; propuesta de modelo con IA.
-- **Entradas** por idioma (X-Locale) con control de versión optimista, flujo editorial (borrador, revisión, publicada, archivada), programación, historial y restauración, SEO.
-- **IA** (Bedrock vía stuvgraph-api): borrador desde un brief, reescritura por campo, traducción desde otro idioma y sugerencias SEO. Nada se guarda sin revisión.
+- **Entradas** por idioma (X-Locale) con control de versión optimista, flujo editorial (borrador, revisión, publicada, archivada), programación con fecha, historial con comparación de versiones y restauración, SEO.
+- **IA** (Bedrock vía stuvgraph-api), en el editor web: generar, reescribir, traducir título, contenido y secciones, sugerir SEO y describir imágenes, una a una o por lotes. El resultado va al editor; nada se guarda sin revisión.
 - **Medios**: subida directa a S3 con URL firmada, carpetas, búsqueda, texto alternativo por idioma.
 - **Webhooks** (secreto visible una vez, prueba, entregas) y **claves API** (`cms_live_` / `cms_test_`, token visible una vez).
 

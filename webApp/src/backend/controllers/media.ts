@@ -8,12 +8,17 @@ import { back, fail, json, route, type Ctx } from '../server';
 
 type Folder = { id: string; name: string; slug: string; parent_id: string | null; children?: Folder[] };
 
+/** La API guarda las carpetas como `/a/b`; el panel las nombra `a/b` y la raíz es la ausencia de carpeta. */
+const relative = (path: string) => path.replace(/^\/+|\/+$/g, '');
+
 function item(m: Res<Media>, locale: string) {
     const a = m.attributes;
+    // Versiones a medida que genera la API (docs/API.md, «Imágenes a medida»); los SVG se sirven tal cual.
+    const sized = (w: number) => (/^image\/(jpeg|png|webp|gif|avif)$/.test(a.mimeType) ? `${a.url}?w=${w}&fm=webp` : a.url);
     return {
-        id: m.id, folder_id: a.folder || null, name: a.title || a.fileName.replace(/\.[^.]+$/, ''), file_name: a.fileName, mime_type: a.mimeType, size: a.size,
+        id: m.id, folder_id: relative(a.folder ?? '') || null, name: a.title || a.fileName.replace(/\.[^.]+$/, ''), file_name: a.fileName, mime_type: a.mimeType, size: a.size,
         custom_properties: { alt: a.alt?.[locale] ?? Object.values(a.alt ?? {})[0] ?? '', title: a.title ?? '', caption: '', description: '' },
-        original_url: a.url, thumb_url: a.url, large_url: a.url, webp_url: a.url, created_at: a.createdAt,
+        original_url: a.url, thumb_url: sized(384), large_url: sized(1080), webp_url: sized(1920), created_at: a.createdAt,
     };
 }
 
@@ -22,7 +27,7 @@ async function folderPaths(): Promise<string[]> {
     const fromApi = (await api.get<{ data: string[] }>('api/v1/media/folders').catch(() => ({ data: [] as string[] }))).data;
     const saved = ((await settings().catch(() => ({} as Record<string, any>))).storage?.folders ?? []) as string[];
     const all = new Set<string>();
-    [...fromApi, ...saved].filter(Boolean).forEach((p) => { const parts = p.split('/'); parts.forEach((_, i) => all.add(parts.slice(0, i + 1).join('/'))); });
+    [...fromApi, ...saved].map(relative).filter(Boolean).forEach((p) => { const parts = p.split('/'); parts.forEach((_, i) => all.add(parts.slice(0, i + 1).join('/'))); });
     return [...all].sort();
 }
 const toFolder = (path: string): Folder => {
@@ -103,9 +108,9 @@ route('put', '/{current_team}/media-folders/{folder}', async (ctx) => {
     // Mueve los archivos de la carpeta (y subcarpetas) a la nueva ruta.
     for (let pageNo = 1; ; pageNo++) {
         const r = await api.get<{ data: Res<Media>[] }>('api/v1/media', { 'page[number]': 1, 'page[size]': 100, 'filter[folder]': from });
-        const own = r.data.filter((m) => m.attributes.folder === from || m.attributes.folder.startsWith(`${from}/`));
+        const own = r.data.filter((m) => relative(m.attributes.folder) === from || relative(m.attributes.folder).startsWith(`${from}/`));
         if (!own.length || pageNo > 50) break;
-        for (const m of own) await api.patch(`api/v1/media/${m.id}`, { folder: to + m.attributes.folder.slice(from.length) });
+        for (const m of own) await api.patch(`api/v1/media/${m.id}`, { folder: to + relative(m.attributes.folder).slice(from.length) });
     }
     await saveFolderList((await folderPaths()).map((p) => (p === from || p.startsWith(`${from}/`) ? to + p.slice(from.length) : p)));
     return back('Folder updated.');

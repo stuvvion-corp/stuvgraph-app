@@ -1,3 +1,4 @@
+import { PublicContent } from '@/components/settings/public-content';
 import { SettingsSection } from '@/components/settings/settings-section';
 import { EnvironmentSwitch, SandboxNotice } from '@/components/settings/environment-switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -250,6 +251,8 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
           </div>
         </div>
       </SettingsSection>
+
+      <PublicContent />
 
       <SettingsSection
         title={env === 'test' ? 'Test API keys' : 'Production API keys'}

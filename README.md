@@ -8,8 +8,8 @@ apps nativas.
 |---|---|
 | `sharedLogic` | KMP (Android, iOS, JS): login contra Management (portal de clientes), sesión con refresh serializado, almacenamiento seguro por plataforma, cliente Ktor de stuvgraph-api con `X-Project-Id` del proyecto activo, DTOs y pruebas. |
 | `webApp` | SPA React 18 + Vite 7 + Tailwind 4 + shadcn/ui sobre la librería Kotlin/JS. Se publica en `https://studio.stuvvion.com/{tenant}` ({tenant} = slug del proyecto). |
-| `sharedUI` · `androidApp` | Compose (Android): login, proyectos, contenido en lectura. |
-| `iosApp` | SwiftUI sobre el framework `SharedLogic`: login, proyectos, contenido en lectura. |
+| `sharedUI` · `androidApp` | Compose (Android): login, proyectos, contenido en lectura y observabilidad de la API. |
+| `iosApp` | SwiftUI sobre el framework `SharedLogic`: login, proyectos, contenido en lectura y observabilidad de la API. |
 
 ## Qué hace el panel web
 - **Acceso** con la cuenta de cliente de STUVVION (Management). El rol de la organización decide los permisos: OWNER/ADMIN todo; EDITOR/MEMBER contenido, medios e IA; el resto lectura.

@@ -14,6 +14,7 @@ struct RootView: View {
                 Section("Contenido") {
                     ForEach(types, id: \.apiId) { t in NavigationLink(t.name) { EntriesView(type: t) } }
                 }
+                if session.snapshot?.canManage == true { Section { NavigationLink("Observabilidad") { ObservabilityView() } } }
                 Section("Proyecto") {
                     ForEach(projects) { p in
                         Button { session.select(project: p.id) } label: {

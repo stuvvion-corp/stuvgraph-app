@@ -65,7 +65,7 @@ fun App(container: AppContainer) {
             when (val s = state) {
                 SessionState.Unknown, SessionState.SigningIn -> Centered { CircularProgressIndicator() }
                 is SessionState.SignedOut -> LoginScreen(s.message) { email, password -> scope.launch { container.session.signIn(email, password) } }
-                is SessionState.SignedIn -> ContentBrowser(container, s.user.username) { scope.launch { container.signOut() } }
+                is SessionState.SignedIn -> ContentBrowser(container, s.user.username, s.user.canManage) { scope.launch { container.signOut() } }
             }
         }
     }
@@ -97,12 +97,13 @@ private fun LoginScreen(message: String?, onSignIn: (String, String) -> Unit) {
 private sealed class Screen {
     data object Projects : Screen()
     data object Types : Screen()
+    data object Observability : Screen()
     class Entries(val type: ContentTypeInfo) : Screen()
     class Detail(val type: ContentTypeInfo, val entry: Resource<EntryInfo>) : Screen()
 }
 
 @Composable
-private fun ContentBrowser(container: AppContainer, username: String, onSignOut: () -> Unit) {
+private fun ContentBrowser(container: AppContainer, username: String, canManage: Boolean, onSignOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf<Screen>(Screen.Types) }
     var projects by remember { mutableStateOf<List<Resource<ProjectInfo>>>(emptyList()) }
@@ -154,9 +155,16 @@ private fun ContentBrowser(container: AppContainer, username: String, onSignOut:
                 }
             }
             Screen.Types -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canManage) item(key = "observability") {
+                    Card(Modifier.fillMaxWidth().clickable { screen = Screen.Observability }) { Text("Observabilidad", Modifier.padding(16.dp)) }
+                }
                 items(types, key = { it.apiId }) { t ->
                     Card(Modifier.fillMaxWidth().clickable { screen = Screen.Entries(t) }) { Text(t.name, Modifier.padding(16.dp)) }
                 }
+            }
+            Screen.Observability -> {
+                TextButton(onClick = { screen = Screen.Types }) { Text("← Contenido") }
+                ObservabilityScreen(container.observability, activeProject)
             }
             is Screen.Entries -> {
                 TextButton(onClick = { screen = Screen.Types }) { Text("← ${s.type.name}") }

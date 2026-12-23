@@ -1,3 +1,4 @@
+import { SuggestButton } from '@/components/ai/suggest-button';
 import { cn } from '@/lib/utils';
 
 export interface SeoValue {
@@ -28,12 +29,15 @@ export function SeoFields({
     fallbackTitle,
     slug,
     baseUrl,
+    onSuggest,
 }: {
     value: SeoValue | undefined;
     onChange: (next: SeoValue) => void;
     fallbackTitle: string;
     slug?: string;
     baseUrl: string;
+    /** Propone título y descripción a partir del contenido. */
+    onSuggest?: () => Promise<void>;
 }) {
     const seo = value ?? {};
     const set = (patch: Partial<SeoValue>) => onChange({ ...seo, ...patch });
@@ -51,6 +55,8 @@ export function SeoFields({
                     {seo.description || 'Add a meta description so search engines show a helpful summary of this page.'}
                 </p>
             </div>
+
+            {onSuggest && <SuggestButton label="Suggest title and description" onSuggest={onSuggest} disabled={!fallbackTitle.trim()} />}
 
             <div>
                 <div className="mb-1 flex items-center justify-between">

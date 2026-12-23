@@ -113,3 +113,35 @@ export function applyUpdate(
 
     return { ...sec, cpt_entry_id: data.cpt_entry_id ?? null, data: next[defaultLocale] ?? data, locales: next };
 }
+
+/** Recorre los textos traducibles de las secciones. La clave indica dónde está cada uno: `sección/campo` o `sección/campo/fila/subcampo`. */
+function eachText(fields: CptDefinition[], data: SectionData, path: string, visit: (key: string, holder: SectionData, name: string) => void) {
+    fields.forEach((f) => {
+        if (f.type === 'repeater') (Array.isArray(data[f.name]) ? data[f.name] : []).forEach((row: SectionData, i: number) => eachText(f.sub_fields ?? [], row, `${path}/${f.name}/${i}`, visit));
+        else if (TEXT_TYPES.includes(f.type) && isTranslatable(f)) visit(`${path}/${f.name}`, data, f.name);
+    });
+}
+
+/** Textos de las secciones en un idioma, para traducirlos. Los módulos enlazados se traducen en su propia entrada. */
+export function sectionTexts(sections: ContentSection[], groups: CptDef[], locale: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    sections.forEach((s, i) => {
+        const group = groups.find((g) => g.id === s.cpt_id);
+        if (!group || group.is_standalone) return;
+        eachText(group.fields, s.locales?.[locale] ?? s.data ?? {}, `section${i}`, (key, holder, name) => {
+            if (typeof holder[name] === 'string' && holder[name].trim()) out[key] = holder[name];
+        });
+    });
+    return out;
+}
+
+/** Secciones con los textos traducidos puestos en `to`. Lo que no es texto se copia del idioma de origen. */
+export function withSectionTexts(sections: ContentSection[], groups: CptDef[], from: string, to: string, texts: Record<string, string>): ContentSection[] {
+    return sections.map((s, i) => {
+        const group = groups.find((g) => g.id === s.cpt_id);
+        if (!group || group.is_standalone) return s;
+        const next = clone(s.locales?.[from] ?? s.data ?? {});
+        eachText(group.fields, next, `section${i}`, (key, holder, name) => { if (texts[key]) holder[name] = texts[key]; });
+        return { ...s, locales: { ...(s.locales ?? {}), [to]: next } };
+    });
+}

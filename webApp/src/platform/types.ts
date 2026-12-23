@@ -17,7 +17,7 @@ export type FieldDef = {
   validation?: FieldValidation | null; references?: string[] | null; many?: boolean; component?: string | null; components?: string[] | null; repeatable?: boolean;
 };
 export type ContentKind = 'COLLECTION' | 'SINGLE' | 'COMPONENT';
-export type ContentType = { apiId: string; name: string; description?: string | null; kind: ContentKind; fields: FieldDef[]; active: boolean; createdAt: string; updatedAt: string };
+export type ContentType = { apiId: string; name: string; description?: string | null; kind: ContentKind; fields: FieldDef[]; active: boolean; publicRead?: boolean; createdAt: string; updatedAt: string };
 
 export type EntryStatus = 'DRAFT' | 'IN_REVIEW' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED';
 export type Values = Record<string, unknown>;

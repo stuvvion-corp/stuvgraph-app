@@ -1,5 +1,6 @@
 /** Posts, páginas, categorías, legales, grupos de campos (ACF), entradas de módulos e idiomas. */
 import { api, ApiError } from '@/platform/api';
+import type { EntryVersion, Res } from '@/platform/types';
 import { invalidate, types } from '../context';
 import {
     applyStatus, availableGroups, clean, cmsFields, deleteGroup, ensureBase, entryByLocale, fromCmsSections, getEntry, groupContentType,
@@ -10,6 +11,8 @@ import { back, fail, json, page, redirect, route, type Ctx } from '../server';
 
 const FIELD_TYPES = ['text', 'textarea', 'wysiwyg', 'number', 'email', 'url', 'color', 'date', 'image', 'file', 'select', 'checkbox', 'radio', 'repeater', 'relation'];
 const CONTENT_TYPES = { post: 'Posts', page: 'Pages', any: 'All content types' };
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i;
 
 const ts = (e: EntryRes) => ({ created_at: e.attributes.createdAt, updated_at: e.attributes.updatedAt, published_at: e.attributes.publishedAt ?? null });
 
@@ -34,20 +37,39 @@ async function docList(kind: DocKind, locales: string[], defaultLocale: string) 
     });
 }
 
-async function docForm(kind: DocKind, id: string, locales: string[], defaultLocale: string) {
-    const ordered = [defaultLocale, ...locales.filter((l) => l !== defaultLocale)];
-    const { entry, values } = await entryByLocale(kind, id, ordered);
-    const all = await types();
-    const out: Record<string, any> = {
-        id: entry.id, slug: entry.attributes.slug ?? '', seo: entry.attributes.seo ?? {}, status: statusToCms(entry.attributes.status),
-        sections: toCmsSections(values, defaultLocale, all),
-    };
-    ordered.forEach((l) => { out[`title_${l}`] = values[l]?.title ?? ''; out[`content_${l}`] = values[l]?.content ?? ''; });
+/** Título, contenido y secciones por idioma con los nombres de campo del formulario. */
+function docFields(values: Record<string, Record<string, any>>, locales: string[], defaultLocale: string, all: TypeWithMeta[]) {
+    const out: Record<string, any> = { sections: toCmsSections(values, defaultLocale, all) };
+    locales.forEach((l) => { out[`title_${l}`] = values[l]?.title ?? ''; out[`content_${l}`] = values[l]?.content ?? ''; });
     return out;
 }
 
-function validateDoc(d: Record<string, any>, defaultLocale: string) {
+async function docForm(kind: DocKind, id: string, locales: string[], defaultLocale: string) {
+    const ordered = [defaultLocale, ...locales.filter((l) => l !== defaultLocale)];
+    const { entry, values } = await entryByLocale(kind, id, ordered);
+    const { slug, seo, status, publishAt } = entry.attributes;
+    return {
+        id: entry.id, slug: slug ?? '', seo: seo ?? {}, status: statusToCms(status), publish_at: publishAt ?? null,
+        ...docFields(values, ordered, defaultLocale, (await types()) as TypeWithMeta[]),
+    };
+}
+
+/** Historial con la forma del formulario, para comparar y volver a cargar. Los idiomas sin traducir caen al principal, como en la API. */
+async function docVersions(kind: DocKind, id: string, locales: string[], defaultLocale: string) {
+    const all = (await types()) as TypeWithMeta[];
+    const { data } = await api.get<{ data: Res<EntryVersion>[] }>(`api/v1/entries/${kind}/${id}/versions`);
+    return data.map(({ attributes: v }) => {
+        const values = Object.fromEntries(locales.map((l) => [l, { ...(v.data[defaultLocale] ?? {}), ...(v.data[l] ?? {}) }]));
+        return {
+            version: v.version, status: statusToCms(v.status), created_at: v.createdAt, author: v.author && !UUID.test(v.author) ? v.author : null,
+            form: { seo: v.seo ?? {}, ...docFields(values, locales, defaultLocale, all) },
+        };
+    });
+}
+
+function validateDoc(d: Record<string, any>, defaultLocale: string): Record<string, string> | null {
     if (!String(d[`title_${defaultLocale}`] ?? '').trim()) return { [`title_${defaultLocale}`]: 'The title field is required.' };
+    if (d.status === 'scheduled' && !(new Date(d.publish_at ?? '').getTime() > Date.now())) return { publish_at: 'Choose a future date and time.' };
     if (!d.status) return { status: 'The status field is required.' };
     return null;
 }
@@ -79,7 +101,7 @@ async function saveDoc(kind: DocKind, ctx: Ctx, id?: string) {
             await api.patch(`api/v1/entries/${kind}/${entry.id}`, { values: strip(valuesFor(l)) }, l);
         }
     }
-    await applyStatus(kind, entry.id, entry.attributes.status, statusFromCms(d.status));
+    await applyStatus(kind, entry.id, entry.attributes.status, statusFromCms(d.status), d.publish_at);
     return redirect(`/${ctx.team}/${PLURAL[kind]}`, `${LABEL[kind]} ${id ? 'updated' : 'created'} successfully.`);
 }
 
@@ -109,6 +131,10 @@ for (const kind of ['post', 'page'] as DocKind[]) {
     route('get', `${base}/{id}/edit-data`, async (ctx) => {
         const { locales, defaultLocale } = await projectLocales(ctx.team);
         return json({ [kind]: await docForm(kind, ctx.params.id, locales, defaultLocale) });
+    });
+    route('get', `${base}/{id}/versions`, async (ctx) => {
+        const { locales, defaultLocale } = await projectLocales(ctx.team);
+        return json({ versions: await docVersions(kind, ctx.params.id, locales, defaultLocale) });
     });
     route('get', `${base}/{id}`, async (ctx) => redirect(`/${ctx.team}/${PLURAL[kind]}/${ctx.params.id}/edit`));
     route('put', `${base}/{id}`, (ctx) => saveDoc(kind, ctx, ctx.params.id));

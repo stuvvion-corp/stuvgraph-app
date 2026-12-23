@@ -1,6 +1,8 @@
 import { bridgeFetch } from '@/lib/api';
 import { useEffect, useState } from "react";
-import { useForm } from "@inertiajs/react";
+import { useForm, usePage } from "@inertiajs/react";
+import { SuggestButton } from "@/components/ai/suggest-button";
+import { suggestAltText } from "@/lib/ai";
 import {
     Card,
     CardContent,
@@ -26,6 +28,7 @@ export default function MediaSidebar({
     media,
     onUpdated,
 }: Props) {
+    const { locale } = usePage().props as { locale?: string };
     const [cropOpen, setCropOpen] = useState(false);
     const [replaceOpen, setReplaceOpen] = useState(false);
     const form = useForm({
@@ -105,6 +108,14 @@ export default function MediaSidebar({
                             Alt Text
                         </Label>
                         <Input value={form.data.alt} onChange={(e) => form.setData("alt", e.target.value)} />
+                        {/^image\/(jpeg|png|webp|gif|avif)$/.test(media.mime_type) && (
+                            <div className="mt-2">
+                                <SuggestButton
+                                    label="Describe with AI"
+                                    onSuggest={async () => form.setData("alt", await suggestAltText(media.id, locale ?? "es"))}
+                                />
+                            </div>
+                        )}
                     </div>
                     <div>
                         <Label>

@@ -66,8 +66,9 @@ export async function countOf(type: string, status?: string): Promise<number> {
 export const statusToCms = (s: string) => ({ DRAFT: 'draft', IN_REVIEW: 'review', SCHEDULED: 'scheduled', PUBLISHED: 'published', ARCHIVED: 'archived' } as Record<string, string>)[s] ?? s.toLowerCase();
 export const statusFromCms = (s: string | undefined) => ({ draft: 'DRAFT', review: 'IN_REVIEW', pending: 'IN_REVIEW', scheduled: 'SCHEDULED', published: 'PUBLISHED', publish: 'PUBLISHED', active: 'PUBLISHED', archived: 'ARCHIVED' } as Record<string, string>)[(s ?? 'draft').toLowerCase()] ?? 'DRAFT';
 
-/** Aplica el estado pedido tras guardar (publicar, enviar a revisión, archivar o volver a borrador). */
-export async function applyStatus(type: string, id: string, current: string, wanted: string) {
+/** Aplica el estado pedido tras guardar (publicar, programar, enviar a revisión, archivar o volver a borrador). */
+export async function applyStatus(type: string, id: string, current: string, wanted: string, publishAt?: string | null) {
+    if (wanted === 'SCHEDULED') { await api.post(`api/v1/entries/${type}/${id}/publish`, { at: publishAt }); return; }
     if (current === wanted) return;
     if (wanted === 'PUBLISHED') await api.post(`api/v1/entries/${type}/${id}/publish`, {});
     else await api.post(`api/v1/entries/${type}/${id}/status`, { status: wanted });

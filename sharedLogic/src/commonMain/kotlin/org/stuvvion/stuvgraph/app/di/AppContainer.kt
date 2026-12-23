@@ -7,6 +7,7 @@ import org.stuvvion.stuvgraph.app.core.auth.TokenStore
 import org.stuvvion.stuvgraph.app.core.config.EnvironmentConfig
 import org.stuvvion.stuvgraph.app.core.http.createAuthHttpClient
 import org.stuvvion.stuvgraph.app.core.http.createCmsHttpClient
+import org.stuvvion.stuvgraph.app.core.http.createStorageHttpClient
 import org.stuvvion.stuvgraph.app.core.project.ProjectSelection
 import org.stuvvion.stuvgraph.app.core.storage.SecureStorage
 import org.stuvvion.stuvgraph.app.facade.SessionFacade
@@ -32,7 +33,7 @@ class AppContainer(
     /** Cliente autenticado de stuvgraph-api. */
     val cmsClient: HttpClient by lazy { createCmsHttpClient(config, session, projects) }
 
-    val cms: CmsApi by lazy { CmsApi(cmsClient) }
+    val cms: CmsApi by lazy { CmsApi(cmsClient, createStorageHttpClient()) }
 
     val observability: ObservabilityApi by lazy { ObservabilityApi(cmsClient) }
 

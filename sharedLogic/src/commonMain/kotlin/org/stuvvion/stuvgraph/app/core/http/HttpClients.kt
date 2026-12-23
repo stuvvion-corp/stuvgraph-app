@@ -83,6 +83,15 @@ private fun HttpClientConfig<*>.configureCms(config: EnvironmentConfig, session:
     }
 }
 
+/** Subida a la URL firmada de S3: sin sesión y sin registro, porque la propia URL autoriza la subida. */
+fun createStorageHttpClient(): HttpClient = HttpClient {
+    expectSuccess = false
+    install(HttpTimeout) {
+        connectTimeoutMillis = 10_000
+        requestTimeoutMillis = 600_000
+    }
+}
+
 suspend fun <T> safeApiCall(decode: suspend (HttpResponse) -> T, request: suspend () -> HttpResponse): ApiResult<T> =
     try {
         val response = request()

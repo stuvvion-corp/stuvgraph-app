@@ -81,3 +81,16 @@ fun Throwable.toApiError(): ApiError = when (this) {
     is HttpRequestTimeoutException -> ApiError.Timeout
     else -> ApiError.Network(message ?: "Error de red")
 }
+
+/** Mensaje para la persona. Los rechazos por contenido o plan conservan el detalle de la API, que nombra el campo o el límite. */
+fun ApiError.userMessage(): String = when (this) {
+    is ApiError.Network -> "Sin conexión con el servidor"
+    ApiError.Timeout -> "El servidor tardó demasiado en responder"
+    is ApiError.Unauthorized -> "Sesión no válida. Inicia sesión nuevamente"
+    is ApiError.Forbidden -> "No tienes permisos para esta operación"
+    is ApiError.NotFound -> "No se encontró"
+    is ApiError.Conflict -> if ("modified by someone else" in message) "Otra persona guardó cambios. Vuelve a abrir la entrada" else message
+    is ApiError.RateLimited -> "Demasiadas solicitudes" + (retryAfterSeconds?.let { ". Reintenta en $it s" } ?: "")
+    is ApiError.Validation, is ApiError.PlanRequired, is ApiError.Unknown -> message
+    is ApiError.Server -> if (status == 503) "Este servicio no está disponible ahora" else "Error del servidor ($status)"
+}

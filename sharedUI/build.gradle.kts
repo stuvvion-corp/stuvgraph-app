@@ -8,6 +8,13 @@ plugins {
 }
 
 kotlin {
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "SharedUI"
+            isStatic = true
+        }
+    }
+    jvm()
     android {
         namespace = "org.stuvvion.stuvgraph.app.sharedUI"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -31,10 +38,13 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
             api(project(":sharedLogic"))
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

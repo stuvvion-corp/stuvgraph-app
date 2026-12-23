@@ -1,4 +1,4 @@
-package org.stuvvion.stuvgraph.app
+package org.stuvvion.stuvgraph.app.features.observability
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +28,9 @@ import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import org.stuvvion.stuvgraph.app.core.http.ApiResult
-import org.stuvvion.stuvgraph.app.features.observability.ObservabilityApi
-import org.stuvvion.stuvgraph.app.features.observability.RequestLog
-import org.stuvvion.stuvgraph.app.features.observability.TrafficOverview
+import org.stuvvion.stuvgraph.app.core.http.userMessage
+import org.stuvvion.stuvgraph.app.ui.CardColumns
+import org.stuvvion.stuvgraph.app.ui.GlassCard
 
 private enum class Period(val key: String, val label: String) { Hour("1h", "1 hora"), Day("24h", "24 horas"), Week("7d", "7 días"), Month("30d", "30 días") }
 private enum class Section(val label: String) { Overview("Resumen"), Requests("Peticiones") }
@@ -39,7 +38,7 @@ private enum class Filter(val label: String, val status: String?) { All("Todas",
 
 /** Tráfico de la API del proyecto [projectId]: solo las peticiones hechas con clave API. */
 @Composable
-internal fun ObservabilityScreen(api: ObservabilityApi, projectId: String?) {
+fun ObservabilityScreen(api: ObservabilityApi, projectId: String?) {
     var period by remember { mutableStateOf(Period.Day) }
     var section by remember { mutableStateOf(Section.Overview) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -63,7 +62,7 @@ private fun Overview(api: ObservabilityApi, projectId: String?, period: String) 
         error = null
         when (val r = api.overview(period)) {
             is ApiResult.Success -> data = r.value.data.attributes
-            is ApiResult.Failure -> error = r.error.message
+            is ApiResult.Failure -> error = r.error.userMessage()
         }
     }
     val d = data
@@ -71,10 +70,12 @@ private fun Overview(api: ObservabilityApi, projectId: String?, period: String) 
         error != null -> Failure(error.orEmpty()) { attempt++ }
         d == null -> CircularProgressIndicator()
         else -> {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CardColumns {
+                Facts {
                     Fact("Peticiones", "${d.totals.requests}"); Fact("Periodo anterior", "${d.previous.requests}")
                     Fact("Rechazadas", "${d.totals.errors4xx}"); Fact("Error del servidor", "${d.totals.errors5xx}")
+                }
+                Facts {
                     Fact("La mitad responde en", "${d.totals.latencyMs.p50.roundToLong()} ms"); Fact("El 95 % responde en", "${d.totals.latencyMs.p95.roundToLong()} ms")
                     Fact("Datos enviados", megabytes(d.totals.bytes))
                 }
@@ -103,7 +104,7 @@ private fun Requests(api: ObservabilityApi, projectId: String?, period: String) 
         loading = true; error = null
         when (val r = api.requests(period, filter.status, before)) {
             is ApiResult.Success -> { items = items + r.value.items; next = r.value.nextBeforeId }
-            is ApiResult.Failure -> error = r.error.message
+            is ApiResult.Failure -> error = r.error.userMessage()
         }
         loading = false
     }
@@ -133,7 +134,7 @@ private fun <T> Choice(options: List<T>, selected: T, label: (T) -> String, onSe
 @Composable
 private fun Listing(title: String?, content: @Composable () -> Unit) {
     if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() } }
+    GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() } }
 }
 
 @Composable
@@ -146,6 +147,9 @@ private fun Item(title: String, detail: String, value: String, failed: Boolean =
         Text(value, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     }
 }
+
+@Composable
+private fun Facts(content: @Composable () -> Unit) = GlassCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() } }
 
 @Composable
 private fun Fact(label: String, value: String) {

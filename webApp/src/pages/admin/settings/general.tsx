@@ -353,6 +353,15 @@ export default function GeneralTab({ data }: { data: GeneralSettings }) {
               >
                 <Textarea id="description" name="description" rows={3} defaultValue={data.description ?? ''} />
               </Field>
+
+              <Field
+                label="Preview URL"
+                description="The page of your site that shows drafts. It must include {token}, and can use {type}, {slug}, {id} and {locale}."
+                htmlFor="preview_url"
+                error={errors.preview_url}
+              >
+                <Input id="preview_url" name="preview_url" defaultValue={data.preview_url ?? ''} placeholder="https://example.com/api/preview?token={token}&type={type}&slug={slug}" />
+              </Field>
             </Section>
 
             <hr className="border-border/60" />

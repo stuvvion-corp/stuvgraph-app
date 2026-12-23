@@ -11,6 +11,7 @@ import org.stuvvion.stuvgraph.app.core.project.ProjectSelection
 import org.stuvvion.stuvgraph.app.core.storage.SecureStorage
 import org.stuvvion.stuvgraph.app.facade.SessionFacade
 import org.stuvvion.stuvgraph.app.features.cms.CmsApi
+import org.stuvvion.stuvgraph.app.features.observability.ObservabilityApi
 
 /**
  * Composición manual (sin framework de DI), igual que manager: exportable a Swift/JS sin dependencias extra.
@@ -32,6 +33,8 @@ class AppContainer(
     val cmsClient: HttpClient by lazy { createCmsHttpClient(config, session, projects) }
 
     val cms: CmsApi by lazy { CmsApi(cmsClient) }
+
+    val observability: ObservabilityApi by lazy { ObservabilityApi(cmsClient) }
 
     /** Cierre de sesión completo: revoca la sesión en Management, borra credenciales y el proyecto activo. */
     suspend fun signOut() {

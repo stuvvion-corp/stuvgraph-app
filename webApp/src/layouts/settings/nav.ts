@@ -1,11 +1,11 @@
 import {
     CreditCard, Database, Globe, Languages, Mail,
-    Plug, Search, ShieldCheck, Webhook as WebhookIcon, type LucideIcon,
+    Plug, Search, ShieldCheck, Store, Webhook as WebhookIcon, type LucideIcon,
 } from 'lucide-react';
 
 export const settingsTabKeys = [
     'general', 'localization', 'seo', 'api', 'email', 'storage',
-    'approvals', 'webhooks', 'billing',
+    'approvals', 'webhooks', 'commerce', 'billing',
 ] as const;
 
 export type SettingsTabKey = (typeof settingsTabKeys)[number];
@@ -27,5 +27,6 @@ export const settingsTabs: SettingsTabMeta[] = [
     { key: 'api', label: 'API', description: 'Keys and endpoints for programmatic access.', icon: Plug },
     { key: 'approvals', label: 'Approvals', description: 'Who has to approve content before it goes live.', icon: ShieldCheck },
     { key: 'webhooks', label: 'Webhooks', description: 'Send events to other systems.', icon: WebhookIcon },
+    { key: 'commerce', label: 'Store', description: 'Your StuvCommerce store, to use its products in your content.', icon: Store },
     { key: 'billing', label: 'Billing', description: 'Your plan and quotas. Payments are handled in the customer portal.', icon: CreditCard },
 ];

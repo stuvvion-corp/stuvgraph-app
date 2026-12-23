@@ -1,11 +1,11 @@
 import {
     CreditCard, Database, Globe, Languages, Mail,
-    Plug, Search, Webhook as WebhookIcon, type LucideIcon,
+    Plug, Search, ShieldCheck, Webhook as WebhookIcon, type LucideIcon,
 } from 'lucide-react';
 
 export const settingsTabKeys = [
     'general', 'localization', 'seo', 'api', 'email', 'storage',
-    'webhooks', 'billing',
+    'approvals', 'webhooks', 'billing',
 ] as const;
 
 export type SettingsTabKey = (typeof settingsTabKeys)[number];
@@ -25,6 +25,7 @@ export const settingsTabs: SettingsTabMeta[] = [
     { key: 'email', label: 'Email', description: 'How your workspace sends email.', icon: Mail },
     { key: 'storage', label: 'Storage', description: 'Where files are stored and how much you use.', icon: Database },
     { key: 'api', label: 'API', description: 'Keys and endpoints for programmatic access.', icon: Plug },
+    { key: 'approvals', label: 'Approvals', description: 'Who has to approve content before it goes live.', icon: ShieldCheck },
     { key: 'webhooks', label: 'Webhooks', description: 'Send events to other systems.', icon: WebhookIcon },
     { key: 'billing', label: 'Billing', description: 'Your plan and quotas. Payments are handled in the customer portal.', icon: CreditCard },
 ];

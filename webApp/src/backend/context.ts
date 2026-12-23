@@ -131,6 +131,7 @@ export async function sharedProps(slug: string): Promise<Record<string, any>> {
             },
         },
         logoUrl: conf.general?.logo_url ?? null,
+        editorPlugins: ((conf.plugins?.items ?? []) as { url?: string; is_active?: boolean }[]).filter((p) => p.is_active && p.url),
         environment: null,
         standaloneModules: current ? ((await types().catch(() => [] as ContentType[])) as (ContentType & { meta?: any })[])
             .filter((t) => t.kind === 'COMPONENT' && t.meta?.group?.standalone && t.active !== false)

@@ -153,6 +153,7 @@ export interface Webhook {
   events: string[];
   is_active: boolean;
   logs_count: number;
+  kind?: 'CUSTOM' | 'DEPLOY' | 'SLACK';
   created_at: string;
 }
 

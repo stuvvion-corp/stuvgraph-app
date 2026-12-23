@@ -46,6 +46,9 @@ import {
 } from '@/routes/admin/pages';
 
 import { PreviewButton } from '@/components/admin/preview-button';
+import { EditorialPanel } from '@/components/admin/editorial-panel';
+import { PluginPanels } from '@/components/admin/plugin-panels';
+import { SaveActions } from '@/components/admin/save-actions';
 import { PublishStatus } from '@/components/admin/publish-status';
 import { VersionHistory } from '@/components/admin/version-history';
 import { AiAssistant } from '@/components/ai/ai-assistant';
@@ -130,8 +133,16 @@ export default function PageEditor({
         current_team: teamSlug,
     });
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const refresh = (discarded: boolean) => router.reload({
+        onSuccess: ({ props: next }) => {
+            const fresh = buildInitial(locales, next.page as any);
+            if (discarded) setData(fresh);
+            else patchData({ status: fresh.status, publish_at: fresh.publish_at });
+        },
+    });
+
+    const save = (intent: 'save' | 'pending') => {
+        form.transform((d) => ({ ...d, intent }));
 
         const onSuccess = () => router.visit(indexUrl);
 
@@ -335,6 +346,7 @@ export default function PageEditor({
                                         locales={locales}
                                         defaultLocale={defaultLocale}
                                         groups={availableGroups}
+                                        pageUrl={`/${teamSlug}/pages/generate`}
                                         onApply={patchData}
                                     />
                                 </div>
@@ -509,13 +521,7 @@ export default function PageEditor({
                         )}
 
                         <div className="pt-1 space-y-2">
-                            <Button
-                                onClick={handleSubmit}
-                                disabled={processing}
-                                className="w-full font-medium"
-                            >
-                                {processing ? 'Saving…' : isEdit ? 'Update Page' : 'Publish Page'}
-                            </Button>
+                            <SaveActions status={(data as any).status} live={!!page?.live} processing={processing} onSave={save} />
 
                             {page && <PreviewButton type="page" id={page.id} locale={activeLocale} />}
 
@@ -529,7 +535,7 @@ export default function PageEditor({
                                 onClick={onClose}
                                 className="w-full text-sm font-medium"
                             >
-                                {isEdit ? '← Discard Changes' : 'Cancel'}
+                                {isEdit ? '← Leave without saving' : 'Cancel'}
                             </Button>
                         </div>
                     </div>
@@ -557,6 +563,10 @@ export default function PageEditor({
                         </div>
                     </div>
                 </div>
+
+                {page && <EditorialPanel key={page.id} type="page" id={page.id} live={!!page.live} pendingChanges={!!page.pending_changes} onChanged={refresh} />}
+
+                <PluginPanels type="page" id={page?.id ?? null} locale={activeLocale} data={data as any} onApply={patchData} />
 
                 {/* SEO */}
                 <div className="border-b border-sidebar-border/60">

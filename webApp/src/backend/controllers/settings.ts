@@ -106,7 +106,7 @@ const MAIL_PROVIDERS = {
     postmark: { label: 'Postmark', description: 'Envío transaccional vía Postmark.', fields: [{ key: 'token', label: 'Server Token', type: 'password' }] },
     resend: { label: 'Resend', description: 'Envío vía la API de Resend.', fields: [{ key: 'api_key', label: 'API key', type: 'password' }] },
 };
-const WEBHOOK_EVENTS = ['entry.created', 'entry.updated', 'entry.deleted', 'entry.published', 'entry.unpublished', 'entry.scheduled', 'media.uploaded', 'media.deleted'];
+const WEBHOOK_EVENTS = ['entry.created', 'entry.updated', 'entry.deleted', 'entry.published', 'entry.unpublished', 'entry.scheduled', 'entry.review_requested', 'media.uploaded', 'media.deleted'];
 
 const humanBytes = (n: number) => { const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; let v = n; while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; } return `${v.toFixed(i ? 1 : 0)} ${u[i]}`; };
 
@@ -146,7 +146,7 @@ async function settingsPage(ctx: Ctx) {
         email: { mailer: email.mailer ?? 'smtp', from_name: email.from_name ?? null, from_address: email.from_address ?? null, credentials, providers: MAIL_PROVIDERS },
         storage: { settings: { driver: 's3', ...(conf.storage ?? {}) }, usage: { used_bytes: used, used_human: humanBytes(used) } },
         webhooks: {
-            items: hooks.map((h, i) => ({ id: h.id, name: h.attributes.name, environment: h.attributes.environment, url: h.attributes.url, events: h.attributes.events, is_active: h.attributes.active, logs_count: counts[i], created_at: h.attributes.createdAt })),
+            items: hooks.map((h, i) => ({ id: h.id, name: h.attributes.name, environment: h.attributes.environment, url: h.attributes.url, kind: h.attributes.kind ?? 'CUSTOM', events: h.attributes.events, is_active: h.attributes.active, logs_count: counts[i], created_at: h.attributes.createdAt })),
             events: WEBHOOK_EVENTS, docs: [],
         },
         integrations: conf.integrations ?? {},
@@ -289,9 +289,10 @@ route('post', '/{current_team}/settings/webhooks', async (ctx) => {
     if (!String(d.name ?? '').trim()) errors.name = 'The name field is required.';
     if (!/^https?:\/\//i.test(String(d.url ?? ''))) errors.url = 'The url must be a valid URL.';
     const events = ([] as string[]).concat(d.events ?? []);
-    if (!events.length) errors.events = 'Select at least one event.';
+    const kind = ['DEPLOY', 'SLACK'].includes(d.kind) ? d.kind : 'CUSTOM';
+    if (!events.length && kind !== 'DEPLOY') errors.events = 'Select at least one event.';
     if (Object.keys(errors).length) return fail(errors);
-    await api.post('api/v1/webhooks', { name: d.name, url: d.url, events, environment: d.environment === 'test' ? 'test' : 'live' });
+    await api.post('api/v1/webhooks', { name: d.name, url: d.url, events, kind, environment: d.environment === 'test' ? 'test' : 'live' });
     return back('Webhook created.');
 });
 route('patch', '/{current_team}/settings/webhooks/{webhook}', async (ctx) => {

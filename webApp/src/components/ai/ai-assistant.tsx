@@ -2,13 +2,15 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { sectionTexts, withSectionTexts } from '@/components/pages/i18n';
-import { generateHtml, plainText, REWRITE_STYLES, rewriteHtml, translateTexts, type RewriteStyle } from '@/lib/ai';
+import http from '@/lib/api';
+import { generateHtml, plainText, REWRITE_STYLES, rewriteHtml, safeHtml, translateTexts, type RewriteStyle } from '@/lib/ai';
 import { errorMessage } from '@/platform/api';
 import { LANG_LABELS } from '@/types/helpers';
 import type { ContentSection, CptDef } from '@/types/page';
@@ -18,15 +20,17 @@ const LENGTHS = [{ value: '250', label: 'Short (~250 words)' }, { value: '600', 
 const language = (l: string) => LANG_LABELS[l] ?? l.toUpperCase();
 
 type Fields = Record<string, any>;
-type Result = { html: string; title?: string; sections?: ContentSection[] };
+type Result = { html: string; title?: string; sections?: ContentSection[]; full?: boolean };
 
 /** Genera, mejora o traduce el contenido del idioma activo. El resultado se revisa antes de pasar al editor. */
-export function AiAssistant({ data, locale, locales, defaultLocale, groups, onApply }: {
+export function AiAssistant({ data, locale, locales, defaultLocale, groups, pageUrl, onApply }: {
     data: Fields;
     locale: string;
     locales: string[];
     defaultLocale: string;
     groups: CptDef[];
+    /** Ruta del panel que propone la página entera: título, contenido y secciones. */
+    pageUrl: string;
     onApply: (patch: Fields) => void;
 }) {
     const content = String(data[`content_${locale}`] ?? '');
@@ -38,6 +42,9 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
     const [brief, setBrief] = useState('');
     const [tone, setTone] = useState(TONES[0]);
     const [length, setLength] = useState('600');
+    // Las secciones son las mismas en todos los idiomas: se proponen en el principal y luego se traducen.
+    const canBuild = locale === defaultLocale && groups.some((g) => !g.is_standalone);
+    const [full, setFull] = useState(false);
     const [style, setStyle] = useState<RewriteStyle>('FIX_GRAMMAR');
     const [from, setFrom] = useState('');
     const [busy, setBusy] = useState(false);
@@ -55,7 +62,11 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
         setBusy(true); setProgress(null); setResult(null);
         const onProgress = (done: number, total: number) => setProgress([done, total]);
         try {
-            if (mode === 'generate') setResult({ html: await generateHtml({ brief, locale, tone, maxWords: Number(length) }) });
+            if (mode === 'generate' && full && canBuild) {
+                const { data: { form } } = await http.post<{ form: Fields }>(pageUrl, { brief, tone });
+                const sections = ((form.sections ?? []) as ContentSection[]).map((s) => ({ ...s, locales: Object.fromEntries(locales.map((l) => [l, structuredClone(s.data)])) }));
+                setResult({ html: safeHtml(String(form[`content_${locale}`] ?? '')), title: form[`title_${locale}`], sections, full: true });
+            } else if (mode === 'generate') setResult({ html: await generateHtml({ brief, locale, tone, maxWords: Number(length) }) });
             else if (mode === 'improve') setResult({ html: await rewriteHtml(content, style, locale, onProgress) });
             else {
                 const sections = (data.sections ?? []) as ContentSection[];
@@ -111,8 +122,14 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <Choice id="ai-tone" label="Tone" value={tone} onChange={setTone} disabled={busy} options={TONES.map((t) => ({ value: t, label: t }))} />
-                                <Choice id="ai-length" label="Length" value={length} onChange={setLength} disabled={busy} options={LENGTHS} />
+                                {!(full && canBuild) && <Choice id="ai-length" label="Length" value={length} onChange={setLength} disabled={busy} options={LENGTHS} />}
                             </div>
+                            {canBuild && (
+                                <label className="flex items-center gap-2 text-sm">
+                                    <Checkbox checked={full} onCheckedChange={(v) => setFull(v === true)} disabled={busy} />
+                                    Build the whole page, with its title and sections
+                                </label>
+                            )}
                         </TabsContent>
 
                         <TabsContent value="improve" className="pt-3">
@@ -141,7 +158,9 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
                         <div className="max-h-96 overflow-y-auto rounded-md border p-4">
                             {result.title && <p className="mb-2 text-lg font-semibold">{result.title}</p>}
                             <div className="tiptap ProseMirror text-sm" dangerouslySetInnerHTML={{ __html: result.html }} />
-                            {!!result.sections?.length && <p className="mt-3 text-sm text-muted-foreground">The text in your sections is translated too.</p>}
+                            {!!result.sections?.length && (result.full
+                                ? <SectionsPreview sections={result.sections} groups={groups} locale={locale} />
+                                : <p className="mt-3 text-sm text-muted-foreground">The text in your sections is translated too.</p>)}
                         </div>
                     )}
                 </div>
@@ -150,8 +169,8 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
                     {result ? (
                         <>
                             <Button type="button" variant="outline" onClick={run} disabled={busy}>Try again</Button>
-                            {mode === 'generate' && hasContent && <Button type="button" variant="outline" onClick={() => apply(true)}>Add to the end</Button>}
-                            <Button type="button" onClick={() => apply()}>{hasContent ? 'Replace current content' : 'Use this text'}</Button>
+                            {mode === 'generate' && !result.full && hasContent && <Button type="button" variant="outline" onClick={() => apply(true)}>Add to the end</Button>}
+                            <Button type="button" onClick={() => apply()}>{hasContent || (result.full && data.sections?.length) ? 'Replace current content' : result.full ? 'Use this page' : 'Use this text'}</Button>
                         </>
                     ) : (
                         <Button type="button" onClick={run} disabled={busy || !ready}>
@@ -161,6 +180,20 @@ export function AiAssistant({ data, locale, locales, defaultLocale, groups, onAp
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function SectionsPreview({ sections, groups, locale }: { sections: ContentSection[]; groups: CptDef[]; locale: string }) {
+    const texts = Object.entries(sectionTexts(sections, groups, locale));
+    return (
+        <ol className="mt-4 space-y-3 border-t pt-4">
+            {sections.map((s, i) => (
+                <li key={i}>
+                    <p className="text-xs font-semibold text-muted-foreground">{s.group_title}</p>
+                    {texts.filter(([key]) => key.startsWith(`section${i}/`)).map(([key, text]) => <p key={key} className="text-sm">{plainText(text)}</p>)}
+                </li>
+            ))}
+        </ol>
     );
 }
 

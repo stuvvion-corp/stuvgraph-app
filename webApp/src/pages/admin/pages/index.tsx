@@ -2,7 +2,8 @@ import React from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import DataTable from '@/components/DataTable';
-import { Plus, Eye, EyeOff } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { DocStatus } from '@/components/admin/publish-status';
 import { PageItem, PagesProps } from '@/types/page';
 import { getTranslation, LANG_LABELS } from '@/types/helpers';
 
@@ -103,22 +104,7 @@ export default function Index({
         {
             header: 'Status',
             accessor: (p: PageItem) => (
-                <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${p.status === 'published'
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-amber-100 text-amber-700'
-                        }`}
-                >
-                    {p.status === 'published' ? (
-                        <Eye className="w-3 h-3" />
-                    ) : (
-                        <EyeOff className="w-3 h-3" />
-                    )}
-
-                    {p.status === 'published'
-                        ? 'Published'
-                        : 'Draft'}
-                </span>
+                <DocStatus status={p.status} pending={p.pending_changes} />
             ),
         },
         {

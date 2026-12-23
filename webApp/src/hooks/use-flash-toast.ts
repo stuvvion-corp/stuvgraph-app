@@ -13,7 +13,12 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](data.message);
+            // Algunas pantallas avisan por su cuenta al terminar: en ese caso no se repite.
+            const shown = toast.getHistory().length;
+            setTimeout(() => {
+                if (data.type === 'success' && toast.getHistory().length > shown) return;
+                toast[data.type](data.message);
+            });
         });
     }, []);
 }

@@ -1,9 +1,9 @@
-/** Herramientas SEO, AI Insights, plugins y analítica. */
+/** Herramientas SEO, AI Insights, plugins, trabajos de IA, publicaciones en grupo, pruebas A/B y analítica. */
 import { api, ApiError } from '@/platform/api';
-import { currentProject, invalidate, settings } from '../context';
-import { listAll, projectLocales, upsertType } from '../content';
+import { currentProject, invalidate, settings, types } from '../context';
+import { entryByLocale, isGroup, listAll, projectLocales, slugify, upsertType } from '../content';
 import { analyze, check, schema, SCHEMA_TYPES } from '../seo';
-import { fail, json, page, redirect, route } from '../server';
+import { fail, json, page, redirect, route, type Ctx } from '../server';
 
 // ------------------------------------------------------------------ SEO
 
@@ -116,28 +116,81 @@ route('post', '/{current_team}/ai/structure/apply', async (ctx) => {
 
 // ------------------------------------------------------------------ Plugins (estado por proyecto)
 
-type PluginRow = { id: number; name: string; slug: string; version: string | null; author: string | null; description: string | null; is_active: boolean };
+type PluginRow = { id: number; name: string; slug: string; version: string | null; author: string | null; description: string | null; is_active: boolean; url?: string | null };
 export async function pluginList(): Promise<PluginRow[]> {
     const conf = (await settings().catch(() => ({} as Record<string, any>))).plugins ?? {};
     return ((conf.items ?? []) as PluginRow[]).map((p, i) => ({ ...p, id: p.id ?? i + 1 }));
 }
-export async function togglePlugin(slug: string, active: boolean) {
-    const conf = (await settings().catch(() => ({} as Record<string, any>))).plugins ?? {};
-    const items = ((conf.items ?? []) as PluginRow[]).map((p) => (p.slug === slug ? { ...p, is_active: active } : p));
-    if (!items.some((p) => p.slug === slug)) throw new ApiError(404, `Plugin '${slug}' not found.`);
+async function savePlugins(items: Omit<PluginRow, 'id'>[]) {
+    const conf = (await settings()).plugins ?? {};
     await api.patch('api/v1/settings/plugins', { ...conf, items });
     invalidate('settings');
+}
+export async function togglePlugin(slug: string, active: boolean) {
+    const items = await pluginList();
+    if (!items.some((p) => p.slug === slug)) throw new ApiError(404, `Plugin '${slug}' not found.`);
+    await savePlugins(items.map((p) => (p.slug === slug ? { ...p, is_active: active } : p)));
 }
 
 route('get', '/{current_team}/plugins', async (ctx) => {
     await currentProject(ctx.team);
     return page('admin/plugins/index', { plugins: await pluginList() });
 });
+route('post', '/{current_team}/plugins', async (ctx) => {
+    await currentProject(ctx.team);
+    const name = String(ctx.data.name ?? '').trim();
+    const url = String(ctx.data.url ?? '').trim();
+    if (!name) return fail({ name: 'Give the plugin a name.' });
+    if (!/^(https:\/\/|http:\/\/localhost)/i.test(url)) return fail({ url: 'Enter an address that starts with https://' });
+    const items = await pluginList();
+    const base = slugify(name).slice(0, 50) || 'plugin';
+    let slug = base;
+    for (let n = 2; items.some((p) => p.slug === slug); n++) slug = `${base}-${n}`;
+    await savePlugins([...items, { name, slug, url, description: String(ctx.data.description ?? '').trim() || null, version: null, author: null, is_active: true }]);
+    return redirect(`/${ctx.team}/plugins`, `${name} is installed.`);
+});
+route('delete', '/{current_team}/plugins/{slug}', async (ctx) => {
+    await currentProject(ctx.team);
+    await savePlugins((await pluginList()).filter((p) => p.slug !== ctx.params.slug));
+    return redirect(`/${ctx.team}/plugins`, 'Plugin removed.');
+});
 route('post', '/{current_team}/plugins/{slug}/toggle', async (ctx) => {
     await currentProject(ctx.team);
     const active = ctx.data.is_active === true || ctx.data.is_active === 'true' || ctx.data.is_active === 1 || ctx.data.is_active === '1';
     await togglePlugin(ctx.params.slug, active);
     return redirect(`/${ctx.team}/plugins`, `Plugin '${ctx.params.slug}' ${active ? 'activated' : 'deactivated'}.`);
+});
+
+// ------------------------------------------------------------------ Publicaciones en grupo, IA en lote y pruebas A/B (las páginas llaman a la API)
+
+/** Colecciones con entradas, para elegir contenido. */
+async function collections() {
+    return (await types()).filter((t) => t.kind === 'COLLECTION' && t.active !== false && !isGroup(t)).map((t) => ({ apiId: t.apiId, name: t.name }));
+}
+route('get', '/{current_team}/entry-options/{type}', async (ctx) => {
+    const { defaultLocale } = await projectLocales(ctx.team);
+    const rows = await listAll(ctx.params.type, defaultLocale, 500);
+    return json({ entries: rows.map((e) => ({
+        id: e.id, title: String(e.attributes.values.title ?? e.attributes.values.name ?? e.attributes.slug ?? 'Untitled'), slug: e.attributes.slug ?? null, status: e.attributes.status, pending: !!e.attributes.pendingChanges,
+    })) });
+});
+const SCREENS: Record<string, string> = { releases: 'admin/releases/index', 'ai-jobs': 'admin/ai-jobs/index', experiments: 'admin/experiments/index' };
+for (const [path, component] of Object.entries(SCREENS)) {
+    const show = async (ctx: Ctx) => {
+        const { locales, defaultLocale } = await projectLocales(ctx.team);
+        return page(component, { id: ctx.params.id ?? null, collections: await collections(), locales, defaultLocale });
+    };
+    route('get', `/{current_team}/${path}`, show);
+    route('get', `/{current_team}/${path}/{id}`, show);
+}
+/** Entrada y campos de texto que una prueba A/B puede cambiar. */
+route('get', '/{current_team}/experiment-fields/{type}/{id}', async (ctx) => {
+    const { locales } = await projectLocales(ctx.team);
+    const type = (await types()).find((t) => t.apiId === ctx.params.type);
+    if (!type) throw new ApiError(404, 'Content type not found');
+    const { values } = await entryByLocale(type.apiId, ctx.params.id, locales);
+    const fields = type.fields.filter((f) => ['TEXT', 'RICH_TEXT', 'MARKDOWN', 'URL'].includes(f.type)).map((f) => ({ name: f.name, label: f.label, type: f.type, localized: !!f.localized }));
+    return json({ fields, values });
 });
 
 // ------------------------------------------------------------------ Analítica (igual que el CMS: página sin datos todavía)

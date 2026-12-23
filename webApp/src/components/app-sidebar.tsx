@@ -25,6 +25,10 @@ import { ThemeSwitcher } from './theme-switcher';
 import { IconSvgElement } from '@hugeicons/react';
 import {
     AiCloudIcon,
+    AiMagicIcon,
+    PackageSentIcon,
+    PuzzleIcon,
+    TestTube01Icon,
     Analytics02Icon,
     Activity01Icon,
     SeoIcon,
@@ -80,6 +84,9 @@ function AppSidebarContent() {
         Legals: 'view_any_legal',
         Categories: 'view_any_category',
         Plugins: 'view_any_plugin',
+        Releases: 'update_post',
+        'A/B tests': 'update_post',
+        'Bulk AI': 'view_any_ai_insight',
         'AI Insights': 'view_any_ai_insight',
         Analytics: 'view_any_analytics',
         'SEO tools': 'view_any_analytics',
@@ -166,6 +173,9 @@ function AppSidebarContent() {
                 { title: 'Field Groups', href: acfIndex(teamSlug), icon: Layers01Icon },
                 { title: 'Categories', href: categoriesIndex(teamSlug), icon: GridViewIcon },
                 { title: 'Legals', href: legalsIndex(teamSlug), icon: LegalDocument01Icon },
+                { title: 'Releases', href: `/${teamSlug}/releases`, icon: PackageSentIcon },
+                { title: 'A/B tests', href: `/${teamSlug}/experiments`, icon: TestTube01Icon },
+                { title: 'Bulk AI', href: `/${teamSlug}/ai-jobs`, icon: AiMagicIcon },
             ],
         },
         ...dynamicModules,
@@ -173,6 +183,7 @@ function AppSidebarContent() {
         { title: 'Analytics', icon: Analytics02Icon, href: analyticsIndex(teamSlug) },
         { title: 'SEO tools', icon: SeoIcon, href: `/${teamSlug}/seo` },
         { title: 'Observability', icon: Activity01Icon, href: `/${teamSlug}/observability` },
+        { title: 'Plugins', icon: PuzzleIcon, href: `/${teamSlug}/plugins` },
         {
             title: 'Settings',
             icon: Settings02Icon,

@@ -48,6 +48,9 @@ import {
 } from '@/routes/admin/posts';
 
 import { PreviewButton } from '@/components/admin/preview-button';
+import { EditorialPanel } from '@/components/admin/editorial-panel';
+import { PluginPanels } from '@/components/admin/plugin-panels';
+import { SaveActions } from '@/components/admin/save-actions';
 import { PublishStatus } from '@/components/admin/publish-status';
 import { VersionHistory } from '@/components/admin/version-history';
 import { AiAssistant } from '@/components/ai/ai-assistant';
@@ -136,8 +139,16 @@ export default function PostEditor({
         current_team: teamSlug,
     });
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const refresh = (discarded: boolean) => router.reload({
+        onSuccess: ({ props: next }) => {
+            const fresh = buildInitial(locales, next.post as any);
+            if (discarded) setData(fresh);
+            else patchData({ status: fresh.status, publish_at: fresh.publish_at });
+        },
+    });
+
+    const save = (intent: 'save' | 'pending') => {
+        form.transform((d) => ({ ...d, intent }));
 
         const onSuccess = () => router.visit(indexUrl);
 
@@ -343,6 +354,7 @@ export default function PostEditor({
                                         locales={locales}
                                         defaultLocale={defaultLocale}
                                         groups={availableGroups}
+                                        pageUrl={`/${teamSlug}/posts/generate`}
                                         onApply={patchData}
                                     />
                                 </div>
@@ -510,13 +522,7 @@ export default function PostEditor({
                         )}
 
                         <div className="pt-1 space-y-2">
-                            <Button
-                                onClick={handleSubmit}
-                                disabled={processing}
-                                className="w-full font-medium"
-                            >
-                                {processing ? 'Saving…' : isEdit ? 'Update Post' : 'Publish Post'}
-                            </Button>
+                            <SaveActions status={(data as any).status} live={!!post?.live} processing={processing} onSave={save} />
 
                             {post && <PreviewButton type="post" id={post.id} locale={activeLocale} />}
 
@@ -529,11 +535,15 @@ export default function PostEditor({
                                 onClick={onClose}
                                 className="w-full text-sm font-medium"
                             >
-                                {isEdit ? '← Discard Changes' : 'Cancel'}
+                                {isEdit ? '← Leave without saving' : 'Cancel'}
                             </Button>
                         </div>
                     </div>
                 </div>
+
+                {post && <EditorialPanel key={post.id} type="post" id={post.id} live={!!post.live} pendingChanges={!!post.pending_changes} onChanged={refresh} />}
+
+                <PluginPanels type="post" id={post?.id ?? null} locale={activeLocale} data={data as any} onApply={patchData} />
 
                 {/* SEO */}
                 <div className="border-b border-sidebar-border/60">

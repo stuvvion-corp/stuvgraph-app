@@ -1,6 +1,6 @@
 /** Posts, páginas, categorías, legales, grupos de campos (ACF), entradas de módulos e idiomas. */
 import { api, ApiError } from '@/platform/api';
-import type { EntryVersion, Res } from '@/platform/types';
+import type { AiDraft, ApprovalProgress, EntryVersion, Res } from '@/platform/types';
 import { invalidate, types } from '../context';
 import {
     applyStatus, availableGroups, clean, cmsFields, deleteGroup, ensureBase, entryByLocale, fromCmsSections, getEntry, groupContentType,
@@ -33,7 +33,7 @@ async function docList(kind: DocKind, locales: string[], defaultLocale: string) 
             const t = translated[i].find((x) => x.id === e.id);
             if (t) { title[l] = String(t.attributes.values.title ?? ''); content[l] = String(t.attributes.values.content ?? ''); }
         });
-        return { id: e.id, title, content, slug: e.attributes.slug ?? '', status: statusToCms(e.attributes.status), seo: e.attributes.seo ?? {}, ...ts(e) };
+        return { id: e.id, title, content, slug: e.attributes.slug ?? '', status: statusToCms(e.attributes.status), pending_changes: !!e.attributes.pendingChanges, seo: e.attributes.seo ?? {}, ...ts(e) };
     });
 }
 
@@ -47,9 +47,12 @@ function docFields(values: Record<string, Record<string, any>>, locales: string[
 async function docForm(kind: DocKind, id: string, locales: string[], defaultLocale: string) {
     const ordered = [defaultLocale, ...locales.filter((l) => l !== defaultLocale)];
     const { entry, values } = await entryByLocale(kind, id, ordered);
-    const { slug, seo, status, publishAt } = entry.attributes;
+    const { slug, seo, status, publishAt, pendingChanges } = entry.attributes;
     return {
-        id: entry.id, slug: slug ?? '', seo: seo ?? {}, status: statusToCms(status), publish_at: publishAt ?? null,
+        id: entry.id, slug: slug ?? '', seo: seo ?? {}, publish_at: publishAt ?? null,
+        // Publicada con cambios que saldrán en una fecha: el formulario la trata como programada, y así guardar no pierde la fecha.
+        status: status === 'PUBLISHED' && publishAt ? 'scheduled' : statusToCms(status),
+        live: status === 'PUBLISHED', pending_changes: !!pendingChanges,
         ...docFields(values, ordered, defaultLocale, (await types()) as TypeWithMeta[]),
     };
 }
@@ -74,6 +77,26 @@ function validateDoc(d: Record<string, any>, defaultLocale: string): Record<stri
     return null;
 }
 
+/**
+ * Lleva la entrada al estado pedido después de guardarla. Con `intent: 'pending'` los cambios quedan guardados sin salir al sitio.
+ * Si el proyecto exige aprobación, pedir «publicada» o «programada» la envía a revisión.
+ */
+async function applyIntent(kind: DocKind, entry: EntryRes, d: Record<string, any>): Promise<string> {
+    const { status, pendingChanges } = entry.attributes;
+    const wanted = statusFromCms(d.status);
+    if (d.intent === 'pending') return 'Saved. Visitors still see the published version.';
+    if (wanted === 'PUBLISHED' || wanted === 'SCHEDULED') {
+        const { data: approval } = await api.get<{ data: ApprovalProgress }>(`api/v1/entries/${kind}/${entry.id}/approvals`);
+        if (approval.active && !approval.canPublish) {
+            if (status !== 'PUBLISHED' && status !== 'IN_REVIEW') await applyStatus(kind, entry.id, status, 'IN_REVIEW');
+            return 'Saved and sent for review. It can go live once every stage approves it.';
+        }
+    }
+    // Publicada con cambios pendientes no es «ya publicada»: hay que publicar esos cambios.
+    await applyStatus(kind, entry.id, pendingChanges ? 'PENDING' : status, wanted, d.publish_at);
+    return '';
+}
+
 /** Guarda un post o página: idioma principal con todos los valores, el resto solo con lo traducible. */
 async function saveDoc(kind: DocKind, ctx: Ctx, id?: string) {
     const { locales, defaultLocale } = await projectLocales(ctx.team);
@@ -90,19 +113,21 @@ async function saveDoc(kind: DocKind, ctx: Ctx, id?: string) {
     const hasSectionsField = (await types()).find((t) => t.apiId === kind)?.fields.some((f) => f.name === 'sections');
     const strip = (v: Record<string, any>) => { if (!hasSectionsField) delete v.sections; return v; };
     const seo = d.seo && typeof d.seo === 'object' ? clean(d.seo) : undefined;
+    // Programar cambios de algo publicado tampoco debe sacarlos antes de la fecha.
+    const pending = d.intent === 'pending' || d.status === 'scheduled';
     let entry: EntryRes;
     if (id) {
-        entry = (await api.patch<{ data: EntryRes }>(`api/v1/entries/${kind}/${id}`, { slug, values: strip(valuesFor(defaultLocale)), seo }, defaultLocale)).data;
+        entry = (await api.patch<{ data: EntryRes }>(`api/v1/entries/${kind}/${id}`, { slug, values: strip(valuesFor(defaultLocale)), seo, pending }, defaultLocale)).data;
     } else {
         entry = (await api.post<{ data: EntryRes }>(`api/v1/entries/${kind}`, { slug: slug ?? slugify(String(d[`title_${defaultLocale}`])), values: strip(valuesFor(defaultLocale)), seo }, defaultLocale)).data;
     }
     for (const l of locales.filter((x) => x !== defaultLocale)) {
         if (d[`title_${l}`] || d[`content_${l}`] || Array.isArray(d.sections)) {
-            await api.patch(`api/v1/entries/${kind}/${entry.id}`, { values: strip(valuesFor(l)) }, l);
+            entry = (await api.patch<{ data: EntryRes }>(`api/v1/entries/${kind}/${entry.id}`, { values: strip(valuesFor(l)), pending }, l)).data;
         }
     }
-    await applyStatus(kind, entry.id, entry.attributes.status, statusFromCms(d.status), d.publish_at);
-    return redirect(`/${ctx.team}/${PLURAL[kind]}`, `${LABEL[kind]} ${id ? 'updated' : 'created'} successfully.`);
+    const message = await applyIntent(kind, entry, d);
+    return redirect(`/${ctx.team}/${PLURAL[kind]}`, message || `${LABEL[kind]} ${id ? 'updated' : 'created'} successfully.`);
 }
 
 for (const kind of ['post', 'page'] as DocKind[]) {
@@ -135,6 +160,13 @@ for (const kind of ['post', 'page'] as DocKind[]) {
     route('get', `${base}/{id}/versions`, async (ctx) => {
         const { locales, defaultLocale } = await projectLocales(ctx.team);
         return json({ versions: await docVersions(kind, ctx.params.id, locales, defaultLocale) });
+    });
+    /** Página completa a partir de una descripción, con la forma del formulario. No se guarda nada. */
+    route('post', `${base}/generate`, async (ctx) => {
+        const { defaultLocale } = await projectLocales(ctx.team);
+        await ensureBase();
+        const { result } = await api.post<AiDraft<Record<string, any>>>('api/v1/ai/generate', { contentType: kind, brief: ctx.data.brief, tone: ctx.data.tone, locale: defaultLocale });
+        return json({ form: docFields({ [defaultLocale]: result }, [defaultLocale], defaultLocale, (await types()) as TypeWithMeta[]) });
     });
     route('get', `${base}/{id}`, async (ctx) => redirect(`/${ctx.team}/${PLURAL[kind]}/${ctx.params.id}/edit`));
     route('put', `${base}/{id}`, (ctx) => saveDoc(kind, ctx, ctx.params.id));

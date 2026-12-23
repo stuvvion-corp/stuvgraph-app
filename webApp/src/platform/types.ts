@@ -23,7 +23,7 @@ export type EntryStatus = 'DRAFT' | 'IN_REVIEW' | 'SCHEDULED' | 'PUBLISHED' | 'A
 export type Values = Record<string, unknown>;
 export type Entry = {
   contentType: string; slug?: string | null; status: EntryStatus; locale: string; values: Values; seo?: Values | null; version: number;
-  publishAt?: string | null; publishedAt?: string | null; createdAt: string; updatedAt: string;
+  publishAt?: string | null; publishedAt?: string | null; createdAt: string; updatedAt: string; pendingChanges?: boolean;
 };
 export type PageMeta = { currentPage: number; perPage: number; total: number; lastPage: number };
 export type EntryVersion = { version: number; status: EntryStatus; data: Record<string, Values>; seo?: Values | null; author?: string | null; createdAt: string };
@@ -34,10 +34,43 @@ export type Media = {
 };
 export type UploadTicket = { method: string; url: string; headers: Record<string, string>; expiresAt: string };
 
-export type Webhook = { name: string; url: string; events: string[]; environment: string; active: boolean; createdAt: string; updatedAt: string; secret?: string | null };
+export type Webhook = { name: string; url: string; events: string[]; environment: string; active: boolean; createdAt: string; updatedAt: string; secret?: string | null; kind?: WebhookKind };
+export type WebhookKind = 'CUSTOM' | 'DEPLOY' | 'SLACK';
 export type Delivery = { id: string; eventType: string; attempts: number; delivered: boolean; responseCode?: number | null; lastError?: string | null; nextAttemptAt?: string | null; createdAt: string };
 
 export type ApiKey = { name: string; environment: 'live' | 'test'; prefix: string; abilities: string[]; expiresAt?: string | null; lastUsedAt?: string | null; revokedAt?: string | null; createdAt: string; token?: string | null };
+
+export type ApproverRole = 'EDITOR' | 'ADMIN' | 'OWNER';
+export type Workflow = { stages: { key: string; name: string; role: ApproverRole }[]; selfApproval: boolean };
+export type Decision = { decision: 'APPROVED' | 'REJECTED'; by: string | null; note: string | null; at: string };
+export type ApprovalProgress = {
+  active: boolean; underReview: boolean; canPublish: boolean; version: number; stages: { key: string; name: string; role: ApproverRole; approval: Decision | null }[];
+  currentStage: string | null; canDecide: boolean; blockedReason: string | null; lastRejection: Decision | null;
+};
+export type ReleaseStatus = 'OPEN' | 'SCHEDULED' | 'PUBLISHED' | 'FAILED';
+export type ReleaseEntry = { id: string; contentType: string; title: string | null; slug: string | null; status: EntryStatus; pendingChanges: boolean; action: 'PUBLISH' | 'UNPUBLISH'; problem: string | null };
+export type Release = {
+  id: string; name: string; description: string | null; status: ReleaseStatus; publishAt: string | null; publishedAt: string | null; error: string | null;
+  createdAt: string; entryCount: number; entries?: ReleaseEntry[] | null;
+};
+export type EntryComment = { id: string; parentId: string | null; field: string | null; author: string; mine: boolean; body: string; resolved: boolean; createdAt: string; edited: boolean };
+
+export type AiJobEntry = {
+  id: string; title: string | null; entryStatus: EntryStatus; status: 'PENDING' | 'READY' | 'APPLIED' | 'DISCARDED' | 'FAILED'; error: string | null;
+  changes: { path: string; before: string | null; after: string }[];
+};
+export type AiJob = {
+  id: string; kind: 'TRANSLATE' | 'SEO'; contentType: string; locale: string; running: boolean; paused: string | null; createdAt: string;
+  total: number; pending: number; ready: number; applied: number; discarded: number; failed: number; entries?: AiJobEntry[] | null;
+};
+
+export type Variant = { key: string; name: string; weight: number; values: Record<string, Values> };
+export type Goal = { type: 'PATH' | 'EVENT'; value: string };
+export type Experiment = {
+  id: string; name: string; status: 'DRAFT' | 'RUNNING' | 'STOPPED'; entry: { id: string; contentType: string; title: string | null; slug: string | null; status: EntryStatus } | null;
+  variants: Variant[]; goal: Goal; results: { key: string; exposures: number; conversions: number; rate: number; uplift: number | null; confidence: number | null }[];
+  leader: string | null; winner: string | null; createdAt: string; startedAt: string | null; stoppedAt: string | null;
+};
 
 export type AiDraft<T> = { result: T; usage: { inputTokens: number; outputTokens: number }; model: string; generationId: string };
 export type SeoSuggestion = { title: string; description: string; slug: string; keywords: string[] };

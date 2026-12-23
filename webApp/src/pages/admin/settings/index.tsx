@@ -26,6 +26,7 @@ const SeoTab = lazy(() => import('./seo'));
 const ApiTab = lazy(() => import('./api'));
 const EmailTab = lazy(() => import('./email'));
 const StorageTab = lazy(() => import('./storage'));
+const ApprovalsTab = lazy(() => import('./approvals'));
 const WebhooksTab = lazy(() => import('./webhooks'));
 const BillingTab = lazy(() => import('./billing'));
 
@@ -36,6 +37,7 @@ const TAB_TITLES: Record<SettingsTabKey, string> = {
   api: 'API',
   email: 'Email',
   storage: 'Storage',
+  approvals: 'Approvals',
   webhooks: 'Webhooks',
   billing: 'Billing',
 };
@@ -69,6 +71,7 @@ export default function Index(props: SettingsPageProps) {
                 {tab === 'api' && <ApiTab data={props.api} />}
                 {tab === 'email' && <EmailTab data={props.email} />}
                 {tab === 'storage' && <StorageTab data={props.storage} />}
+                {tab === 'approvals' && <ApprovalsTab />}
                 {tab === 'webhooks' && <WebhooksTab data={props.webhooks} />}
                 {tab === 'billing' && <BillingTab data={props.billing} />}
               </Suspense>

@@ -1,14 +1,19 @@
-import { Label } from '@/components/ui/label';
+import { StatusBadge, type Tone } from './cells';
+import { DateTimeField } from './date-time-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export const STATUS_LABELS: Record<string, string> = { draft: 'Draft', review: 'In review', scheduled: 'Scheduled', published: 'Published', archived: 'Archived' };
 
-/** `datetime-local` trabaja en la hora del navegador; la API guarda el instante. */
-const toLocalInput = (iso?: string | null) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-};
+const TONES: Record<string, Tone> = { published: 'green', scheduled: 'blue', review: 'amber' };
+
+export function DocStatus({ status, pending }: { status: string; pending?: boolean }) {
+    return (
+        <span className="flex flex-wrap items-center gap-1">
+            <StatusBadge value={STATUS_LABELS[status] ?? status} tone={TONES[status] ?? 'gray'} />
+            {pending && <StatusBadge value="Unpublished changes" tone="amber" />}
+        </span>
+    );
+}
 
 /** Estado de una entrada: borrador, en revisión, programada con fecha, publicada o archivada. */
 export function PublishStatus({ status, publishAt, onChange, error }: {
@@ -27,11 +32,7 @@ export function PublishStatus({ status, publishAt, onChange, error }: {
             </Select>
             {status === 'scheduled' && (
                 <div className="basis-full space-y-1 pt-3">
-                    <Label htmlFor="publish-at" className="text-xs">Publish on</Label>
-                    <input id="publish-at" type="datetime-local" value={toLocalInput(publishAt)} min={toLocalInput(new Date().toISOString())}
-                        onChange={(e) => onChange({ publish_at: e.target.value ? new Date(e.target.value).toISOString() : null })}
-                        className="w-full rounded-md border border-sidebar-border/70 bg-white px-3 py-2 text-sm dark:bg-neutral-800" />
-                    <p className="text-xs text-muted-foreground">Your time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+                    <DateTimeField id="publish-at" label="Publish on" value={publishAt ?? null} onChange={(publish_at) => onChange({ publish_at })} />
                     {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
                 </div>
             )}

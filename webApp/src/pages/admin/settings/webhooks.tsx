@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -23,6 +24,14 @@ import { MoreVertical, PlayCircle, Trash2, Webhook as WebhookIcon } from 'lucide
 import { useMemo, useState } from 'react';
 import type { Webhook, WebhooksSettings } from '@/types/settings';
 
+type Preset = { value: string; label: string; kind: 'CUSTOM' | 'DEPLOY' | 'SLACK'; name: string; url: string; events: string[]; help: string };
+const PRESETS: Preset[] = [
+  { value: 'custom', label: 'My own system', kind: 'CUSTOM', name: '', url: 'https://example.com/hooks/cms', events: [], help: 'We send a signed POST request to this URL for each selected event.' },
+  { value: 'vercel', label: 'Vercel', kind: 'DEPLOY', name: 'Vercel', url: 'https://api.vercel.com/v1/integrations/deploy/…', events: [], help: 'In Vercel, open your project › Settings › Git › Deploy Hooks, create one and paste its URL. Your site is rebuilt when published content changes.' },
+  { value: 'netlify', label: 'Netlify', kind: 'DEPLOY', name: 'Netlify', url: 'https://api.netlify.com/build_hooks/…', events: [], help: 'In Netlify, open your site’s build settings, create a build hook and paste its URL. Your site is rebuilt when published content changes.' },
+  { value: 'slack', label: 'Slack', kind: 'SLACK', name: 'Slack', url: 'https://hooks.slack.com/services/…', events: ['entry.published', 'entry.unpublished', 'entry.scheduled', 'entry.review_requested'], help: 'Create an incoming webhook for the channel in Slack and paste its URL.' },
+];
+
 export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
   const page = usePage();
   const { currentTeam } = page.props as { currentTeam?: { slug: string } };
@@ -31,7 +40,13 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
   const [env] = useApiEnvironment();
   const [open, setOpen] = useState(false);
   const [hookToDelete, setHookToDelete] = useState<Webhook | null>(null);
-  const form = useForm({ name: '', url: '', events: [] as string[], is_active: true });
+  const form = useForm({ name: '', url: '', events: [] as string[], is_active: true, kind: 'CUSTOM' });
+  const [preset, setPreset] = useState(PRESETS[0]);
+  function choose(value: string) {
+    const next = PRESETS.find((p) => p.value === value)!;
+    setPreset(next);
+    form.setData({ ...form.data, kind: next.kind, name: next.name, events: next.events });
+  }
 
   const items = useMemo(() => data.items.filter((h) => (h.environment ?? 'live') === env), [data.items, env]);
   const counts = useMemo(
@@ -52,6 +67,7 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
       onSuccess: () => {
         setOpen(false);
         form.reset();
+        setPreset(PRESETS[0]);
         toast.success('Webhook created.');
       },
     });
@@ -107,9 +123,16 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>Create {envLabel} webhook</DialogTitle>
-                <DialogDescription>We’ll send a signed POST request to this URL for each selected event.</DialogDescription>
+                <DialogDescription>{preset.help}</DialogDescription>
               </DialogHeader>
               <form onSubmit={submit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="hook-kind">Send to</Label>
+                  <Select value={preset.value} onValueChange={choose}>
+                    <SelectTrigger id="hook-kind" className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent position="popper">{PRESETS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="hook-name">Name</Label>
                   <Input id="hook-name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} autoFocus />
@@ -121,11 +144,11 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
                     id="hook-url"
                     value={form.data.url}
                     onChange={(e) => form.setData('url', e.target.value)}
-                    placeholder={env === 'test' ? 'https://staging.example.com/hooks/cms' : 'https://example.com/hooks/cms'}
+                    placeholder={preset.url}
                   />
                   {form.errors.url && <p className="text-xs text-destructive">{form.errors.url}</p>}
                 </div>
-                <div className="space-y-2">
+                {preset.kind !== 'DEPLOY' && <div className="space-y-2">
                   <Label>Events</Label>
                   <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto rounded-lg border p-3">
                     {data.events.map((event) => (
@@ -141,10 +164,10 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
                     ))}
                   </div>
                   {form.errors.events && <p className="text-xs text-destructive">{form.errors.events}</p>}
-                </div>
+                </div>}
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={form.processing || !form.data.name || !form.data.url || form.data.events.length === 0}>
+                  <Button type="submit" disabled={form.processing || !form.data.name || !form.data.url || (preset.kind !== 'DEPLOY' && form.data.events.length === 0)}>
                     Create webhook
                   </Button>
                 </DialogFooter>
@@ -185,10 +208,11 @@ export default function WebhooksTab({ data }: { data: WebhooksSettings }) {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {hook.events.slice(0, 3).map((e) => (
+                        {hook.kind === 'DEPLOY' && <span className="text-sm">When published content changes</span>}
+                        {hook.kind !== 'DEPLOY' && hook.events.slice(0, 3).map((e) => (
                           <Badge key={e} variant="secondary" className="font-mono text-[11px] font-normal">{e}</Badge>
                         ))}
-                        {hook.events.length > 3 && <Badge variant="outline">+{hook.events.length - 3}</Badge>}
+                        {hook.kind !== 'DEPLOY' && hook.events.length > 3 && <Badge variant="outline">+{hook.events.length - 3}</Badge>}
                       </div>
                     </TableCell>
                     <TableCell>

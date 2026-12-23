@@ -1,5 +1,6 @@
 import React from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { DocStatus } from '@/components/admin/publish-status';
 import DataTable from '@/components/DataTable';
 import { CptDef } from '@/types/page';
 import { PostItem } from '@/types/post';
@@ -35,10 +36,7 @@ export default function Index({ posts, defaultLocale }: PostsProps) {
         {
             header: 'Status',
             accessor: (p: PostItem) => (
-                <span className={`px-2 py-1 rounded text-xs uppercase font-medium ${p.status === 'published'
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                    : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
-                    }`}>{p.status}</span>
+                <DocStatus status={p.status} pending={p.pending_changes} />
             ),
         },
         { header: 'Created', accessor: (p: PostItem) => new Date(p.created_at).toLocaleDateString() },

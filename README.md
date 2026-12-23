@@ -62,3 +62,20 @@ Ver [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Resumen: tag `vX.Y.Z` → GitHub A
 - `sharedLogic`, `sharedUI` y `desktopApp`: pruebas en verde en JVM; `sharedLogic` también en JS (Node). El código Kotlin de iOS compila.
 - Web: `tsc --noEmit` y `vite build` en verde; prueba en navegador (Playwright) del flujo login → organización sin proyectos → crear proyecto → tipos → entradas → editor, con la API simulada.
 - **NO VERIFICADO:** APK de Android, build en Xcode e instaladores `.dmg` y `.msi` (requieren Android SDK, macOS y Windows). El workflow `apps` cubre Android y los instaladores.
+
+## Plugins del editor (web)
+Un plugin es una página web que Studio abre en un marco aislado junto al editor de posts y páginas (Plugins › Install plugin). No ve la sesión ni el panel: recibe lo que se está editando y propone cambios, que nadie guarda hasta pulsar guardar.
+
+```js
+const send = (message) => parent.postMessage({ source: 'stuvgraph-plugin', ...message }, '*')
+
+addEventListener('message', (e) => {
+  if (e.source !== parent || e.data?.source !== 'stuvgraph') return
+  const { type, id, locale, title, content, slug, seo } = e.data.entry // llega al abrir y con cada cambio
+})
+send({ type: 'ready' })                                       // pide el contenido
+send({ type: 'resize', height: 220 })                         // alto del panel, entre 60 y 800
+send({ type: 'set', values: { title, content, slug, seo } })  // solo lo que cambie, en el idioma activo
+```
+
+El servidor del plugin debe permitir que se abra en un marco (`Content-Security-Policy: frame-ancestors https://studio.stuvvion.com`). Como corre sin origen propio, no puede usar cookies ni `localStorage`.

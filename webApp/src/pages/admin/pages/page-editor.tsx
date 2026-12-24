@@ -141,10 +141,11 @@ export default function PageEditor({
         },
     });
 
-    const save = (intent: 'save' | 'pending') => {
-        form.transform((d) => ({ ...d, intent }));
+    // `stay`: guardar sin salir del editor (edición visual).
+    const save = (intent: 'save' | 'pending', stay?: () => void) => {
+        form.transform((d) => ({ ...d, intent, stay: !!stay }));
 
-        const onSuccess = () => router.visit(indexUrl);
+        const onSuccess = () => (stay ? stay() : router.visit(indexUrl));
 
         if (isEdit) {
             form.submit(
@@ -334,7 +335,7 @@ export default function PageEditor({
                         {/* Content editor */}
                         {/* Content editor */}
                         <FieldGroup className="w-full">
-                            <Field>
+                            <Field data-sg="content">
                                 <FieldLabel htmlFor="post-content" className="sr-only">
                                     Page Content
                                 </FieldLabel>
@@ -444,7 +445,7 @@ export default function PageEditor({
             </div>
 
             {/* ── Right Sidebar ──────────────────────────────────────────────────── */}
-            <div className="flex w-full shrink-0 flex-col border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
+            <div data-editor-aside className="flex w-full shrink-0 flex-col border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
 
                 {/* Publish box */}
                 <div className="border-b border-sidebar-border/60">
@@ -523,7 +524,7 @@ export default function PageEditor({
                         <div className="pt-1 space-y-2">
                             <SaveActions status={(data as any).status} live={!!page?.live} processing={processing} onSave={save} />
 
-                            {page && <PreviewButton type="page" id={page.id} locale={activeLocale} />}
+                            {page && <PreviewButton type="page" id={page.id} locale={activeLocale} onSave={(done) => save('pending', done)} />}
 
                             {page && (
                                 <VersionHistory plural="pages" id={page.id} locales={locales} current={data as any} onLoad={patchData} />

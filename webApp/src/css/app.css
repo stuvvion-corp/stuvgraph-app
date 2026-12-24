@@ -91,3 +91,7 @@
     }
 }
 
+
+/* Edición visual: el sitio ocupa la mitad derecha (components/admin/visual-editor.tsx). */
+body[data-visual-editing] { padding-right: 50vw; }
+body[data-visual-editing] [data-editor-aside] { display: none; }

@@ -147,10 +147,11 @@ export default function PostEditor({
         },
     });
 
-    const save = (intent: 'save' | 'pending') => {
-        form.transform((d) => ({ ...d, intent }));
+    // `stay`: guardar sin salir del editor (edición visual).
+    const save = (intent: 'save' | 'pending', stay?: () => void) => {
+        form.transform((d) => ({ ...d, intent, stay: !!stay }));
 
-        const onSuccess = () => router.visit(indexUrl);
+        const onSuccess = () => (stay ? stay() : router.visit(indexUrl));
 
         if (isEdit) {
             form.submit(
@@ -342,7 +343,7 @@ export default function PostEditor({
 
                         {/* Content editor */}
                         <FieldGroup className="w-full">
-                            <Field>
+                            <Field data-sg="content">
                                 <FieldLabel htmlFor="post-content" className="sr-only">
                                     Post Content
                                 </FieldLabel>
@@ -447,7 +448,7 @@ export default function PostEditor({
             </div>
 
             {/* ── Right Sidebar ──────────────────────────────────────────────────── */}
-            <div className="flex w-full shrink-0 flex-col border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
+            <div data-editor-aside className="flex w-full shrink-0 flex-col border-t border-border bg-[var(--surface)] lg:w-72 lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-80">
 
                 <div className="border-b border-sidebar-border/60">
 
@@ -524,7 +525,7 @@ export default function PostEditor({
                         <div className="pt-1 space-y-2">
                             <SaveActions status={(data as any).status} live={!!post?.live} processing={processing} onSave={save} />
 
-                            {post && <PreviewButton type="post" id={post.id} locale={activeLocale} />}
+                            {post && <PreviewButton type="post" id={post.id} locale={activeLocale} onSave={(done) => save('pending', done)} />}
 
                             {post && (
                                 <VersionHistory plural="posts" id={post.id} locales={locales} current={data as any} onLoad={patchData} />

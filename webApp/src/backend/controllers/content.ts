@@ -127,6 +127,7 @@ async function saveDoc(kind: DocKind, ctx: Ctx, id?: string) {
         }
     }
     const message = await applyIntent(kind, entry, d);
+    if (id && d.stay) return back(message || 'Draft saved.');
     return redirect(`/${ctx.team}/${PLURAL[kind]}`, message || `${LABEL[kind]} ${id ? 'updated' : 'created'} successfully.`);
 }
 

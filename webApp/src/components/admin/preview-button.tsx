@@ -1,17 +1,32 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, MousePointerClick } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { VisualEditor } from '@/components/admin/visual-editor';
 import { Button } from '@/components/ui/button';
 import { api, errorMessage } from '@/platform/api';
 
 type Preview = { data: { token: string; url: string | null; expiresAt: string } };
 
 /** Abre la última versión guardada en el sitio del cliente, aunque no esté publicada. El enlace dura una hora. */
-export function PreviewButton({ type, id, locale }: { type: string; id: string | number; locale: string }) {
+export function PreviewButton({ type, id, locale, onSave }: { type: string; id: string | number; locale: string; onSave: (done: () => void) => void }) {
     const teamSlug = (usePage().props as any).currentTeam.slug as string;
     const [busy, setBusy] = useState(false);
     const [missing, setMissing] = useState(false);
+    const [visual, setVisual] = useState<string | null>(null);
+
+    async function editVisually() {
+        setBusy(true);
+        try {
+            const { data } = await api.post<Preview>(`api/v1/entries/${type}/${id}/preview`, { locale });
+            setMissing(!data.url);
+            setVisual(data.url);
+        } catch (e) {
+            toast.error(errorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     async function open() {
         // La pestaña se abre durante el clic: si se abriera tras la respuesta, el navegador la bloquearía.
@@ -37,6 +52,10 @@ export function PreviewButton({ type, id, locale }: { type: string; id: string |
             <Button type="button" variant="outline" onClick={open} disabled={busy} className="w-full text-sm font-medium">
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <ExternalLink className="size-4" />} Preview on site
             </Button>
+            <Button type="button" variant="outline" onClick={editVisually} disabled={busy} className="hidden w-full text-sm font-medium lg:inline-flex">
+                <MousePointerClick className="size-4" /> Edit visually
+            </Button>
+            {visual && <VisualEditor url={visual} onSave={onSave} onClose={() => setVisual(null)} />}
             <p className="text-xs text-muted-foreground" role={missing ? 'alert' : undefined}>
                 {missing ? (
                     <>

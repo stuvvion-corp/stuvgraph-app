@@ -88,6 +88,7 @@ export default function Index({ users: usersData, roles: rolesData, permissions 
                             columns={columns}
                             data={usersData.data}
                             meta={tableMeta}
+                            paginate={false}
                             emptyState={
                                 <div className="flex flex-col items-center gap-2 py-16 text-center">
                                     <Users className="h-8 w-8 text-muted-foreground/30" />

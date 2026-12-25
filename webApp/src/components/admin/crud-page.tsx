@@ -232,6 +232,7 @@ export function CrudPage<T extends { id: number }>(p: Props<T>) {
                 <DataTable
                     columns={columns}
                     data={rows}
+                    paginate={pages <= 1}
                     emptyState={<p className="py-12 text-sm text-muted-foreground">No {p.title.toLowerCase()} found.</p>}
                 />
 

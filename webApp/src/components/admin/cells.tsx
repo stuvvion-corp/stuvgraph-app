@@ -1,14 +1,15 @@
+import { CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { humanize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const tones = {
-    green: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-    blue: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-    amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-    red: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-    gray: 'bg-muted text-muted-foreground',
+    green: '[&>svg]:fill-green-500 [&>svg]:text-background dark:[&>svg]:fill-green-400',
+    blue: '[&>svg]:text-blue-500',
+    amber: '[&>svg]:text-amber-500',
+    red: '[&>svg]:text-red-500',
+    gray: '',
 } as const;
 
 export type Tone = keyof typeof tones;
@@ -28,11 +29,12 @@ export function Muted({ children, className }: { children: ReactNode; className?
 export function StatusBadge({ value, tone }: { value?: string | null; tone?: Tone }) {
     if (!value) return <Muted>—</Muted>;
 
+    const applied = tone ?? statusTone[value] ?? 'gray';
+    const Icon = applied === 'green' ? CircleCheck : applied === 'red' ? CircleX : LoaderCircle;
+
     return (
-        <Badge
-            variant="outline"
-            className={cn('border-transparent text-[10px] font-bold uppercase tracking-widest', tones[tone ?? statusTone[value] ?? 'gray'])}
-        >
+        <Badge variant="outline" className={cn('px-1.5 text-muted-foreground', tones[applied])}>
+            <Icon />
             {humanize(value)}
         </Badge>
     );

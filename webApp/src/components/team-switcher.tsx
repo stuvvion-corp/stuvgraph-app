@@ -111,7 +111,7 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                     className={cn(
                         'group w-full justify-start gap-2 px-2',
                         inHeader
-                            ? 'h-10 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0'
+                            ? 'h-10 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:my-1 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0'
                             : 'h-10 bg-transparent hover:bg-transparent! data-[state=open]:bg-transparent! group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0',
 
                     )}
@@ -125,10 +125,8 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
 
                     <div
                         className={cn(
-                            'grid min-w-0 text-left leading-tight',
-                            inHeader
-                                ? 'flex-1'
-                                : 'w-fit max-w-full group-data-[collapsible=icon]:hidden',
+                            'grid min-w-0 text-left leading-tight group-data-[collapsible=icon]:hidden',
+                            inHeader ? 'flex-1' : 'w-fit max-w-full',
                         )}
                     >
                         <span
@@ -152,8 +150,7 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                     <HugeiconsIcon
                         icon={UnfoldMoreIcon}
                         className={cn(
-                            'size-4 shrink-0 text-muted-foreground',
-                            !inHeader && 'group-data-[collapsible=icon]:hidden',
+                            'size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden',
                             inHeader && 'ml-auto',
                         )}
                     />

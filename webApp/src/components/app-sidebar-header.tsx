@@ -78,22 +78,25 @@ export function AppSidebarHeader({
                 <header
                     data-stuck={stuck}
                     className={cn(
-                        'shrink-0 border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none',
+                        'relative shrink-0 border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none',
                         showTitle ? 'min-h-14 md:h-[76px]' : 'min-h-14 md:group-has-data-[collapsible=icon]/sidebar-wrapper:min-h-12',
                         stuck
                             ? 'glass-float border-transparent'
                             : 'border-transparent bg-transparent',
                     )}
                 >
+                    {/* Escritorio: pliega el menú. Va pegado al menú, fuera del contenedor centrado, para no flotar en pantallas anchas */}
+                    <SidebarTrigger className="absolute left-2 top-3.5 z-10 hidden md:inline-flex" />
                     <div
                         className={cn(
-                            'mx-auto flex h-full min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:px-6 md:flex-nowrap md:gap-4 md:py-0 lg:px-8',
+                            // El padding izquierdo reserva sitio al botón solo cuando el margen lateral no alcanza
+                            'mx-auto flex h-full min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:px-6 md:flex-nowrap md:gap-4 md:py-0 md:pl-[clamp(2rem,calc(3rem-(100%-1400px)/2),3rem)] lg:pr-8',
                             showTitle && !stuck && 'md:translate-y-6',
                         )}
                     >
                         <div className="flex min-w-0 flex-1 items-center gap-2">
-                        {/* Único acceso a la navegación en móvil (hoja lateral); en escritorio pliega a iconos */}
-                        <SidebarTrigger className="-ml-1 shrink-0" />
+                        {/* Único acceso a la navegación en móvil (hoja lateral) */}
+                        <SidebarTrigger className="-ml-1 shrink-0 md:hidden" />
                         {showTitle ? (
                             <div className="min-w-0">
                                 {trail.length > 0 && (

@@ -15,6 +15,9 @@ type Props = {
     tabs: readonly (typeof TABS)[number][];
 };
 
+const BASE_VERSION = /\/v\d+(?=\/?$)/.exec(import.meta.env.VITE_STUVGRAPH_API_BASE_URL ?? '')?.[0];
+/** La API registra la ruta interna (`/api/v1/…`); se muestra la pública, `/v2/…`. */
+const publicPath = (path: string) => (BASE_VERSION ? path.replace(/^(\/v\d+)?\/api\/v1(?=\/)/, BASE_VERSION) : path);
 const n = (v: unknown) => Number(v ?? 0).toLocaleString();
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 const input = 'h-9 w-full rounded-md border bg-transparent px-3 text-sm';
@@ -68,7 +71,7 @@ function Overview({ call }: { call: Call }) {
                                 <Table head={['Endpoint', 'Requests', 'Server errors', 'Average', 'p95']}>
                                     {d.routes.map((r: any) => (
                                         <tr key={r.route + r.method} className="border-t">
-                                            <td className="break-all py-2 pr-4 font-mono text-xs"><span className="mr-2 text-muted-foreground">{r.method}</span>{r.route}</td>
+                                            <td className="break-all py-2 pr-4 font-mono text-xs"><span className="mr-2 text-muted-foreground">{r.method}</span>{publicPath(r.route)}</td>
                                             <Num>{num(r.requests)}</Num>
                                             <Num className={r.error_rate > 1 ? 'text-destructive' : ''}>{r.error_rate}%</Num>
                                             <Num>{num(r.avg_ms)} ms</Num>
@@ -169,7 +172,7 @@ function Logs({ call }: { call: Call }) {
                         <tr key={r.id} onClick={() => call('GET', `logs/${r.id}`).then(setDetail)} className="cursor-pointer border-t hover:bg-muted/30">
                             <td className="whitespace-nowrap py-2 pr-4 text-xs text-muted-foreground">{new Date(r.created_at + 'Z').toLocaleString()}</td>
                             <td className="pr-4 font-mono text-xs">{r.method}</td>
-                            <td className="break-all pr-4 font-mono text-xs">{r.path}</td>
+                            <td className="break-all pr-4 font-mono text-xs">{publicPath(r.path)}</td>
                             <td className={cn('pr-4 font-mono', r.status >= 500 ? 'text-red-500' : r.status >= 400 ? 'text-amber-500' : 'text-emerald-500')}>{r.status}</td>
                             <td className="whitespace-nowrap pr-4 tabular-nums">{num(r.duration_ms)} ms</td>
                             <td className="text-xs text-muted-foreground">{r.credential}</td>
@@ -182,7 +185,7 @@ function Logs({ call }: { call: Call }) {
             {detail && (
                 <div className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl overflow-auto border-l bg-background p-6 shadow-xl">
                     <button className="float-right text-sm" onClick={() => setDetail(null)}>Close</button>
-                    <h3 className="font-mono text-sm">{detail.log.method} {detail.log.path}</h3>
+                    <h3 className="font-mono text-sm">{detail.log.method} {publicPath(detail.log.path)}</h3>
                     <p className="mb-4 text-xs text-muted-foreground">{detail.log.status} · {detail.log.duration_ms} ms · id {detail.log.request_id}</p>
                     {detail.log.error && <pre className="mb-4 overflow-auto rounded-lg bg-red-500/10 p-3 text-xs text-red-500">{detail.log.error}</pre>}
                     {detail.trace !== undefined && <Waterfall log={detail.log} trace={detail.trace} />}

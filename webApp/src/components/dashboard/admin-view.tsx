@@ -130,7 +130,7 @@ export function AdminView({ period, filters, totals, api, storage, plans, webhoo
                     {seo.has_data ? (
                         <>
                             <p className="mb-3 text-3xl font-semibold tracking-tight tabular-nums">
-                                {num(seo.visits)} <span className="text-base font-normal text-muted-foreground">visits reported</span>
+                                {num(seo.visits ?? 0)} <span className="text-base font-normal text-muted-foreground">visits reported</span>
                             </p>
                             <VisibilityChart seo={seo} />
                         </>

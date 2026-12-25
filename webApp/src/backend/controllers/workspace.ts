@@ -6,7 +6,7 @@
 import { api, ApiError } from '@/platform/api';
 import { selectProject, session } from '@/platform/session';
 import { currentProject, invalidate, me, personEmail, personName, permissionsOf, projects, settings, teamOf, types } from '../context';
-import { countOf, ensureBase, isGroup, listAll, saveGroup, slugify, type TypeWithMeta } from '../content';
+import { countOf, ensureBase, isGroup, listAll, mediaBytes, saveGroup, slugify, type TypeWithMeta } from '../content';
 import { back, fail, json, page, redirect, route, toast, type Ctx, type Method } from '../server';
 
 const MANAGER = (import.meta.env.VITE_STUVVION_MANAGER_URL as string | undefined) ?? '';
@@ -139,7 +139,30 @@ route('post', '/onboarding/business', async (ctx) => {
 
 // ------------------------------------------------------------------ Panel
 
-const PERIOD_MS: Record<string, number> = { '1h': 3600e3, '24h': 86400e3, '7d': 7 * 86400e3, '14d': 14 * 86400e3, '30d': 30 * 86400e3 };
+const PERIOD_MS: Record<string, number> = { '1h': 3600e3, '24h': 86400e3, '7d': 7 * 86400e3, '30d': 30 * 86400e3 };
+
+/** Umbrales de Google: hasta `good` es bueno, por encima de `poor` es malo (los mismos que aplica la API). */
+const VITALS: Record<string, { good: number; poor: number }> = { LCP: { good: 2500, poor: 4000 }, INP: { good: 200, poor: 500 }, CLS: { good: 0.1, poor: 0.25 }, FCP: { good: 1800, poor: 3000 }, TTFB: { good: 800, poor: 1800 } };
+const CORE_VITALS = ['LCP', 'INP', 'CLS'];
+
+/** Último análisis de cada URL y los problemas que encontró, contados por página. */
+function seoHealth(checks: { attributes: { url: string; score: number; result?: any } }[]) {
+    const latest = [...new Map([...checks].reverse().map((c) => [c.attributes.url, c.attributes])).values()];
+    const issues = new Map<string, { code: string; label: string; severity: string; count: number }>();
+    const pages = latest.map((c) => {
+        const found = ((c.result?.categories ?? []) as { checks: { id: string; label: string; status: string }[] }[]).flatMap((g) => g.checks).filter((k) => k.status === 'fail' || k.status === 'warn');
+        found.forEach((k) => {
+            const issue = issues.get(k.id) ?? { code: k.id, label: k.label, severity: 'warning', count: 0 };
+            issues.set(k.id, { ...issue, severity: k.status === 'fail' ? 'critical' : issue.severity, count: issue.count + 1 });
+        });
+        return { path: c.url, title: null, score: c.score, issues: found.length };
+    });
+    return {
+        score: pages.length ? Math.round(pages.reduce((s, c) => s + c.score, 0) / pages.length) : null, pages: pages.length,
+        issues: [...issues.values()].sort((a, b) => a.severity.localeCompare(b.severity) || b.count - a.count).slice(0, 8),
+        worst_pages: pages.filter((c) => c.issues > 0).sort((a, b) => a.score - b.score).slice(0, 5),
+    };
+}
 
 route('get', '/{current_team}/dashboard', async (ctx) => {
     const period = ctx.query.get('period') && PERIOD_MS[ctx.query.get('period')!] ? ctx.query.get('period')! : '7d';
@@ -167,26 +190,36 @@ route('get', '/{current_team}/dashboard', async (ctx) => {
     }, {})).sort().map(([t, v]) => ({ t, ...v }));
 
     // SEO: últimos análisis guardados
-    let seoChecks: { attributes: { url: string; score: number; result?: any } }[] = [];
-    try { seoChecks = (await api.get<{ data: typeof seoChecks }>('api/v1/seo/checks')).data; } catch { /* sin análisis */ }
-    const score = seoChecks.length ? Math.round(seoChecks.reduce((s, c) => s + c.attributes.score, 0) / seoChecks.length) : null;
+    const health = seoHealth(await api.get<{ data: { attributes: { url: string; score: number; result?: any } }[] }>('api/v1/seo/checks').then((r) => r.data).catch(() => []));
 
-    let storage = 0;
-    try { storage = (await api.get<{ data: { attributes: { size: number } }[] }>('api/v1/media', { 'page[size]': 100 })).data.reduce((s, m) => s + (m.attributes.size ?? 0), 0); } catch { /* sin medios */ }
+    // Tráfico de la API y visitas de los sitios. null = sin permiso o fuera de lo que conserva el plan: se muestra «—», nunca un cero.
+    const live = (path: string) => api.get<any>(`${OBS}/${path}`, { period }).then((r) => r.data.attributes).catch(() => null);
+    const [traffic, web, storage] = await Promise.all([live('overview'), live('web'), mediaBytes()]);
+    const known = (web?.vitals ?? []).filter((v: any) => CORE_VITALS.includes(v.name));
+    const referred = (web?.referrers ?? []).reduce((s: number, r: any) => s + r.count, 0);
+    const direct = (web?.referrers ?? []).length < 10 ? Math.max(0, (web?.totals.visits ?? 0) - referred) : 0; // la API devuelve como mucho 10
 
     const recent = [...pages.map((e) => ({ e, type: 'Page' })), ...posts.map((e) => ({ e, type: 'Post' }))]
         .sort((a, b) => b.e.attributes.updatedAt.localeCompare(a.e.attributes.updatedAt)).slice(0, 6)
-        .map(({ e, type }) => ({ id: e.id, title: String(e.attributes.values.title ?? e.attributes.slug ?? ''), type, user: '—', at: new Date(e.attributes.updatedAt).toLocaleString() }));
+        .map(({ e, type }) => ({ id: e.id, title: String(e.attributes.values.title ?? e.attributes.slug ?? ''), type, at: new Date(e.attributes.updatedAt).toLocaleString() }));
 
     return page('dashboard', {
-        scope: 'tenant', period, from: from.toISOString(), to: new Date().toISOString(), plan: 'cms',
-        api: { used: 0, limit: null, series: [] },
+        scope: 'tenant', team: ctx.team, period, from: from.toISOString(), to: new Date().toISOString(),
+        api: traffic && { used: traffic.totals.requests, errors: traffic.totals.errors5xx, series: traffic.series.map((s: any) => ({ t: s.at, v: s.requests })) },
         seo: {
-            has_data: seoChecks.length > 0, score, pages: seoChecks.length, issues: [],
-            worst_pages: [...seoChecks].sort((a, b) => a.attributes.score - b.attributes.score).slice(0, 5).map((c) => ({ path: c.attributes.url, title: null, score: c.attributes.score, issues: 0 })),
-            visits: 0, sources: [], engines: [], bots: [], top_pages: [], series: [], vitals: { metrics: [], passed: null }, search_console: null,
+            has_data: health.pages > 0 || (web?.totals.views ?? 0) > 0, ...health,
+            visits: web?.totals.visits ?? null,
+            sources: [...(web?.referrers ?? []).map((r: any) => ({ source: r.name, hits: r.count })), ...(direct ? [{ source: 'direct', hits: direct }] : [])],
+            engines: [], bots: null, // el script de los sitios no registra rastreadores
+            top_pages: (web?.pages ?? []).slice(0, 8).map((p: any) => ({ path: p.path, hits: p.views })),
+            series: (web?.series ?? []).map((s: any) => ({ t: new Date(s.at).toLocaleString(undefined, hourly ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' }), visits: s.visits })),
+            vitals: {
+                metrics: (web?.vitals ?? []).map((v: any) => ({ metric: v.name.toLowerCase(), p75: v.p75, rating: v.rating === 'fair' ? 'needs-improvement' : v.rating, samples: v.samples, ...VITALS[v.name] })),
+                passed: known.some((v: any) => v.name === 'LCP') ? known.every((v: any) => v.rating === 'good') : null,
+            },
+            search_console: null,
         },
-        storage: { used: storage, limit_gb: null },
+        storage: { used: storage },
         content: {
             pages: { total: pages.length, changed: changed(pages) },
             posts: { total: posts.length, changed: changed(posts) },
@@ -194,7 +227,7 @@ route('get', '/{current_team}/dashboard', async (ctx) => {
         },
         webhooks: {
             total: deliveries.length, ok: deliveries.filter((d) => d.attributes.delivered).length, failed: deliveries.filter((d) => !d.attributes.delivered).length, series,
-            recent_failures: deliveries.filter((d) => !d.attributes.delivered).slice(0, 5).map((d) => ({ id: d.id, event: d.attributes.eventType, response_code: d.attributes.responseCode ?? null, created_at: d.attributes.createdAt })),
+            recent_failures: deliveries.filter((d) => !d.attributes.delivered).slice(0, 5).map((d) => ({ id: d.id, event: d.attributes.eventType, response_code: d.attributes.responseCode ?? null, created_at: new Date(d.attributes.createdAt).toLocaleString() })),
         },
         recent_changes: recent,
     });

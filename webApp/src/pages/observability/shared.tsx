@@ -21,6 +21,9 @@ export function useCall(base: string): Call {
     );
 }
 
+/** Etiqueta de un punto de las gráficas, en la hora local: minutos u horas en periodos cortos, días en los largos. */
+export const pointLabel = (at: string, period: string) => new Date(at).toLocaleString(undefined, period === '30d' ? { day: 'numeric', month: 'short' } : period === '7d' ? { day: 'numeric', month: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+
 export function Period({ value, onChange }: { value: string; onChange: (v: string) => void }) {
     return (
         <div className="flex rounded-lg border bg-muted/30 p-0.5 text-sm">

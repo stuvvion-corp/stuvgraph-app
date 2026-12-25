@@ -1,19 +1,20 @@
-import { Head } from '@inertiajs/react';
-import { BarChart3 } from 'lucide-react';
-import { ResourceHeader } from '@/components/admin/resource-header';
+import { Head, router } from '@inertiajs/react';
+import { WebAnalytics } from '@/pages/observability/web';
+import { useCall } from '@/pages/observability/shared';
 
-// La ruta `analytics` es un closure (`inertia('admin/analytics')`) sin props: no hay datos que renderizar todavía.
-export default function Index() {
+/** Visitas y Web Vitals de los sitios conectados del proyecto. */
+export default function Index({ base }: { base: string }) {
+    const call = useCall(`${base}/data`);
+
     return (
         <>
             <Head title="Analytics" />
-            <div className="space-y-6 p-6">
-                <ResourceHeader title="Analytics" description="Traffic and sales reporting." icon={BarChart3} />
-                <div className="flex flex-col items-center gap-2 rounded-lg border py-20 text-center">
-                    <BarChart3 className="h-8 w-8 text-muted-foreground/30" />
-                    <p className="text-sm font-bold">No analytics data available yet</p>
-                    <p className="text-xs text-muted-foreground">Provide a controller that passes metrics to this page.</p>
+            <div className="w-full space-y-6 p-4 sm:p-6">
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                    <h1 className="text-3xl font-semibold tracking-tight">Analytics</h1>
+                    <p className="text-sm text-muted-foreground">Visits to your connected sites</p>
                 </div>
+                <WebAnalytics call={call} onConnect={() => router.visit(`${base}?tab=sites`)} />
             </div>
         </>
     );

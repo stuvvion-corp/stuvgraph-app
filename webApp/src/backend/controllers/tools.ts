@@ -206,8 +206,8 @@ route('get', '/{current_team}/experiment-fields/{type}/{id}', async (ctx) => {
     return json({ fields, values });
 });
 
-// ------------------------------------------------------------------ Analítica (igual que el CMS: página sin datos todavía)
+// ------------------------------------------------------------------ Analítica: visitas de los sitios (mismos datos que Observability › Web)
 
-route('get', '/{current_team}/analytics', async (ctx) => { await currentProject(ctx.team); return page('admin/analytics/index'); });
+route('get', '/{current_team}/analytics', async (ctx) => { await currentProject(ctx.team); return page('admin/analytics/index', { base: `/${ctx.team}/observability` }); });
 
 

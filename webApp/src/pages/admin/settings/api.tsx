@@ -68,14 +68,6 @@ function compress(set: Set<string>, drafts: boolean, resources: ApiPermissionRes
   return out;
 }
 
-const METHOD_STYLES: Record<string, string> = {
-  GET: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  POST: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  PUT: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  PATCH: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  DELETE: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-};
-
 type ApiKeyRow = ApiSettings['keys'][number];
 let lastRevealedKey: string | null = null;
 
@@ -88,7 +80,6 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
   const [open, setOpen] = useState(false);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [keyToRevoke, setKeyToRevoke] = useState<ApiKeyRow | null>(null);
-  const [endpointQuery, setEndpointQuery] = useState('');
 
   const form = useForm({ name: '', abilities: ['*:read'] as string[], expires_at: '' });
   const [keyToEdit, setKeyToEdit] = useState<ApiKeyRow | null>(null);
@@ -168,16 +159,6 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
     );
   }
 
-  const endpoints = useMemo(() => {
-    const q = endpointQuery.trim().toLowerCase();
-    if (!q) return data.endpoints;
-    return data.endpoints.filter(
-      (ep) =>
-        ep.uri.toLowerCase().includes(q) ||
-        (ep.name ?? '').toLowerCase().includes(q) ||
-        ep.methods.some((m) => m.toLowerCase().includes(q)),
-    );
-  }, [data.endpoints, endpointQuery]);
 
   const envLabel = env === 'test' ? 'test' : 'production';
 
@@ -461,69 +442,6 @@ export default function ApiTab({ data }: { data: ApiSettings }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <SettingsSection
-        title="Endpoints"
-        description="Read live from the OpenAPI schema of the deployed API. Paths are relative to the base URL."
-        actions={
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={endpointQuery}
-              onChange={(e) => setEndpointQuery(e.target.value)}
-              placeholder="Search endpoints"
-              className="h-8 pl-8"
-              aria-label="Search endpoints"
-            />
-          </div>
-        }
-      >
-        <div className="max-h-[480px] overflow-auto rounded-lg border">
-          <Table>
-            <TableHeader className="sticky top-0 z-10 bg-muted">
-              <TableRow className="hover:bg-muted">
-                <TableHead className="w-28">Method</TableHead>
-                <TableHead>URI</TableHead>
-                <TableHead className="hidden md:table-cell">Description</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {endpoints.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">
-                    No endpoints match “{endpointQuery}”.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                endpoints.map((ep) => (
-                  <TableRow key={ep.uri + ep.methods.join()}>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        {ep.methods.map((m) => (
-                          <Badge
-                            key={m}
-                            variant="outline"
-                            className={cn('font-mono text-[11px] font-semibold', METHOD_STYLES[m])}
-                          >
-                            {m}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-sm">{ep.uri}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                      {ep.name ?? '—'}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Showing {endpoints.length} of {data.endpoints.length} endpoints.
-        </p>
-      </SettingsSection>
     </div>
   );
 }

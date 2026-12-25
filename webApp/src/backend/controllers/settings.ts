@@ -12,28 +12,6 @@ import { pluginList, togglePlugin } from './tools';
 
 const API_BASE = ((import.meta.env.VITE_STUVGRAPH_API_BASE_URL as string | undefined) ?? '').replace(/\/$/, '');
 
-/** Rutas de la API leídas del OpenAPI público (`/openapi.json`): siempre reflejan la versión desplegada. Si no se puede leer, la tabla queda vacía. */
-async function loadEndpoints() {
-    try {
-        const res = await fetch(`${API_BASE}/openapi.json`, { signal: AbortSignal.timeout(5000) });
-        if (!res.ok) return [];
-        const doc = (await res.json()) as { paths?: Record<string, Record<string, { summary?: string; description?: string; deprecated?: boolean }>> };
-        const out: { methods: string[]; uri: string; name: string | null; middleware: string[] }[] = [];
-        for (const [path, item] of Object.entries(doc.paths ?? {})) {
-            // Con URL pública configurada, la API publica `/{recurso}`; sin ella, `/api/v1/{recurso}`.
-            for (const [method, op] of Object.entries(item)) {
-                if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
-                const uri = path.replace(/^\/api\/v1\//, '').replace(/^\//, '');
-                const text = (op.summary ?? op.description ?? '').split('\n')[0].trim();
-                out.push({ methods: [method.toUpperCase()], uri, name: `${op.deprecated ? 'obsoleto · ' : ''}${text}`.trim() || null, middleware: ['api-key'] });
-            }
-        }
-        return out.sort((x, y) => x.uri.localeCompare(y.uri) || x.methods[0].localeCompare(y.methods[0]));
-    } catch {
-        return [];
-    }
-}
-
 /** El formulario envía una fecha (YYYY-MM-DD); la API espera un instante ISO-8601: la clave caduca al final de ese día (UTC). */
 function toInstant(v?: string | null): string | null {
     if (!v) return null;
@@ -136,7 +114,6 @@ async function settingsPage(ctx: Ctx) {
                 base_url: API_BASE, version: 'v2', rate_limit: '600 requests/min', openapi_url: `${API_BASE}/openapi.json`, test_keys_can_write: false,
                 graphql: { endpoint: `${API_BASE}/graphql`, playground: `${API_BASE}/graphql/schema`, enabled: true },
             },
-            endpoints: await loadEndpoints(),
             keys: keys.filter((k) => !k.attributes.revokedAt).map((k) => ({
                 id: k.id, name: k.attributes.name, environment: k.attributes.environment, key_prefix: k.attributes.prefix, abilities: toCmsAbilities(k.attributes.abilities),
                 last_used_at: k.attributes.lastUsedAt ?? null, expires_at: k.attributes.expiresAt ?? null, created_at: k.attributes.createdAt,

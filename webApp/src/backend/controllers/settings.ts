@@ -20,7 +20,7 @@ async function loadEndpoints() {
         const doc = (await res.json()) as { paths?: Record<string, Record<string, { summary?: string; description?: string; deprecated?: boolean }>> };
         const out: { methods: string[]; uri: string; name: string | null; middleware: string[] }[] = [];
         for (const [path, item] of Object.entries(doc.paths ?? {})) {
-            if (!path.startsWith('/api/v1/') && path !== '/graphql') continue;
+            // Con URL pública configurada, la API publica `/{recurso}`; sin ella, `/api/v1/{recurso}`.
             for (const [method, op] of Object.entries(item)) {
                 if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
                 const uri = path.replace(/^\/api\/v1\//, '').replace(/^\//, '');

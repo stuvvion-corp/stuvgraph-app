@@ -12,6 +12,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
+import org.stuvvion.stuvgraph.app.core.http.currentRoute
 import org.stuvvion.stuvgraph.app.core.config.EnvironmentConfig
 import org.stuvvion.stuvgraph.app.core.http.toApiError
 import org.stuvvion.stuvgraph.app.core.time.nowMillis
@@ -72,7 +73,7 @@ class AuthApi(
      * Management y devuelve una sesión de Studio. No hay refresh: al caducar se vuelve a entrar por Manager.
      */
     suspend fun exchangeSsoCode(code: String): AuthTokens {
-        val r = send("${config.cmsBaseUrl}/api/v1/sso/exchange", CodeBody(code.trim())).body<SsoAnswer>()
+        val r = send(currentRoute("${config.cmsBaseUrl}/api/v1/sso/exchange"), CodeBody(code.trim())).body<SsoAnswer>()
         return AuthTokens(r.accessToken, null, now() + r.expiresIn * 1000)
     }
 

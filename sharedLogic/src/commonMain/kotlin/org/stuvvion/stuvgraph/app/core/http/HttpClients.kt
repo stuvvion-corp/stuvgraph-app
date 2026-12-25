@@ -16,6 +16,7 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,15 @@ private val CorrelationId = createClientPlugin("CorrelationId") {
         // Formato válido para el backend: [A-Za-z0-9._-]{1,64}
         request.headers.append("X-Correlation-Id", b64url(secureRandomBytes(12)))
     }
+}
+
+private val VersionedBase = Regex("(/v\\d+)/api/v1/")
+
+/** Con una base versionada (`…/v2`) la ruta vigente es `/v2/{recurso}`: el gateway antepone `/api/v1`. */
+internal fun currentRoute(path: String): String = path.replaceFirst(VersionedBase, "$1/")
+
+private val CurrentRoutes = createClientPlugin("CurrentRoutes") {
+    onRequest { request, _ -> request.url.encodedPath = currentRoute(request.url.encodedPath) }
 }
 
 private fun HttpClientConfig<*>.configureCommon(config: EnvironmentConfig) {
@@ -66,6 +76,7 @@ private fun HttpClientConfig<*>.configureCms(config: EnvironmentConfig, session:
         headers.append(HttpHeaders.Accept, "application/json")
     }
     install(CorrelationId)
+    install(CurrentRoutes)
     install(createClientPlugin("ProjectHeader") {
         onRequest { request, _ ->
             projects.current.value?.let { if (!request.headers.contains("X-Project-Id")) request.headers.append("X-Project-Id", it) }

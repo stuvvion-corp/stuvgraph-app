@@ -8,7 +8,8 @@ import { SettingsSection } from '@/components/settings/settings-section';
 import { api, errorMessage } from '@/platform/api';
 import type { ContentType, Doc, Res } from '@/platform/types';
 
-const base = `${(import.meta.env.VITE_STUVGRAPH_API_BASE_URL ?? '').replace(/\/$/, '')}/api/v1/public/content`;
+const root = (import.meta.env.VITE_STUVGRAPH_API_BASE_URL ?? '').replace(/\/$/, '');
+const base = `${/\/v\d+$/.test(root) ? root : `${root}/api/v1`}/public/content`;
 
 /** Qué tipos de contenido se pueden leer sin clave API. Solo se expone lo publicado. */
 export function PublicContent() {

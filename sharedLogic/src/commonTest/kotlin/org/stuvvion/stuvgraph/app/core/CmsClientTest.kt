@@ -24,6 +24,7 @@ import org.stuvvion.stuvgraph.app.core.auth.TokenStore
 import org.stuvvion.stuvgraph.app.core.http.ApiError
 import org.stuvvion.stuvgraph.app.core.http.ApiResult
 import org.stuvvion.stuvgraph.app.core.http.createCmsHttpClient
+import org.stuvvion.stuvgraph.app.core.http.currentRoute
 import org.stuvvion.stuvgraph.app.core.project.ProjectSelection
 import org.stuvvion.stuvgraph.app.core.storage.InMemorySecureStorage
 import org.stuvvion.stuvgraph.app.features.cms.CmsApi
@@ -63,6 +64,13 @@ class CmsClientTest {
         assertNull(seen[0].third)
         assertEquals(projectId, seen[1].third)
         assertNull(seen[2].third, "invalid ids are never sent")
+    }
+
+    @Test
+    fun versionedBaseUsesTheCurrentRoutes() {
+        assertEquals("/v2/settings", currentRoute("/v2/api/v1/settings"))
+        assertEquals("https://cms.stuvvion.com/v2/sso/exchange", currentRoute("https://cms.stuvvion.com/v2/api/v1/sso/exchange"))
+        assertEquals("/api/v1/settings", currentRoute("/api/v1/settings"))
     }
 
     @Test

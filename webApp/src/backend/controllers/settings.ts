@@ -6,7 +6,7 @@ import { api, ApiError } from '@/platform/api';
 import { uploadMedia } from '@/platform/media';
 import type { ApiKey, Res, Webhook } from '@/platform/types';
 import { currentProject, invalidate, me, settings } from '../context';
-import { listAll, projectLocales } from '../content';
+import { mediaBytes, listAll, projectLocales } from '../content';
 import { back, fail, page, route, type Ctx } from '../server';
 import { pluginList, togglePlugin } from './tools';
 
@@ -114,18 +114,18 @@ async function settingsPage(ctx: Ctx) {
     const { project, locales, defaultLocale } = await projectLocales(ctx.team);
     const conf = await settings().catch(() => ({} as Record<string, any>));
     const s = await me();
-    const [keys, hooks, backups, media] = await Promise.all([
+    const [keys, hooks, backups, storageBytes] = await Promise.all([
         api.get<{ data: Res<ApiKey>[] }>('api/v1/api-keys').then((r) => r.data).catch(() => []),
         api.get<{ data: Res<Webhook>[] }>('api/v1/webhooks').then((r) => r.data).catch(() => []),
         api.get<{ data: { id: string; attributes: { fileName: string; sizeBytes: number; createdAt: string } }[] }>('api/v1/backups').then((r) => r.data).catch(() => []),
-        api.get<{ data: { attributes: { size: number } }[] }>('api/v1/media', { 'page[size]': 100 }).then((r) => r.data).catch(() => []),
+        mediaBytes(),
     ]);
     const counts = await Promise.all(hooks.map((h) => api.get<{ data: unknown[] }>(`api/v1/webhooks/${h.id}/deliveries`, { limit: 200 }).then((r) => r.data.length).catch(() => 0)));
     const email = conf.email ?? {};
     const credentials: Record<string, string> = {};
     Object.entries(email).forEach(([k, v]) => { if (k.startsWith('credential_') && !k.endsWith('_configured')) credentials[k.slice(11)] = String(v ?? ''); });
     const plain = plainTextKey; plainTextKey = null;
-    const used = media.reduce((t, m) => t + (m.attributes.size ?? 0), 0);
+    const used = storageBytes ?? 0;
     const seoFiles = ['robots.txt', 'sitemap.xml', 'llms.txt'].map((f) => ({ label: f, path: `/${f}`, exists: !!conf.seo?.[`file_${f.replace('.', '_')}`], generated_at: conf.seo?.[`file_${f.replace('.', '_')}_at`] ?? null }));
     return page('admin/settings/index', {
         general: { name: project.attributes.name, description: null, logo: null, favicon: null, default_language: defaultLocale, default_timezone: 'UTC', date_format: 'Y-m-d', time_format: 'H:i', homepage: null, maintenance_mode: false, ...(conf.general ?? {}) },

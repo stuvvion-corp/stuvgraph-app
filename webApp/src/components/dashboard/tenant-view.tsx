@@ -9,7 +9,6 @@ import {
     Spark,
     StackedArea,
     Stat,
-    compact,
     num,
     toGb,
 } from '@/components/glass';
@@ -18,11 +17,13 @@ import type { SeoReport } from '@/components/dashboard/seo-panel';
 
 export interface TenantProps {
     scope: 'tenant';
+    /** Slug del proyecto. */
+    team: string;
     period: string;
-    plan: string;
-    api: { used: number; limit: number | null; series?: { t: string; v: number }[] };
+    /** Peticiones con clave API del periodo; null si no se pueden consultar. */
+    api: { used: number; errors: number; series: { t: string; v: number }[] } | null;
     seo: SeoReport;
-    storage: { used: number; limit_gb: number | null };
+    storage: { used: number | null };
     content: Record<'pages' | 'posts' | 'entries', { total: number; changed: number }>;
     webhooks: {
         total: number;
@@ -31,8 +32,8 @@ export interface TenantProps {
         series: { t: string; ok: number; failed: number }[];
         recent_failures: { id: number; event: string; response_code: number | null; created_at: string }[];
     };
-    /** Opcional: últimos cambios de contenido (título, tipo, autor, fecha ya formateada). */
-    recent_changes?: { id: number; title: string; type: string; user: string; at: string }[];
+    /** Opcional: últimos cambios de contenido (título, tipo, fecha ya formateada). */
+    recent_changes?: { id: number; title: string; type: string; at: string }[];
 }
 
 const KINDS = [
@@ -41,8 +42,7 @@ const KINDS = [
     { key: 'entries', label: 'Entries', icon: Layers },
 ] as const;
 
-export function TenantView({ plan, api, storage, content, webhooks, recent_changes, seo }: TenantProps) {
-    const storageLimit = storage.limit_gb === null ? null : storage.limit_gb * GB;
+export function TenantView({ team, api, storage, content, webhooks, recent_changes, seo }: TenantProps) {
     const changed = KINDS.reduce((s, k) => s + content[k.key].changed, 0);
     const rate = webhooks.total ? (webhooks.ok / webhooks.total) * 100 : null;
     const maxTotal = Math.max(...KINDS.map((k) => content[k.key].total), 1);
@@ -51,18 +51,15 @@ export function TenantView({ plan, api, storage, content, webhooks, recent_chang
         <div className="space-y-4">
             {/* Métricas clave */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Stat label="API requests this month" value={num(api.used)} hint={`${plan} plan`}>
-                    {api.series && api.series.length > 1 && <Spark values={api.series.map((p) => p.v)} className="mb-3" />}
-                    <Meter used={api.used} limit={api.limit} format={compact} />
+                <Stat label="API requests" value={api ? num(api.used) : '—'} hint={api ? `${num(api.errors)} server errors in this period` : 'Not available for this period'}>
+                    {api && api.used > 0 && <Spark values={api.series.map((p) => p.v)} />}
                 </Stat>
 
                 <Stat
                     label="Media storage"
-                    value={`${toGb(storage.used)} GB`}
-                    hint={storage.limit_gb === null ? undefined : `of ${storage.limit_gb} GB`}
-                >
-                    <Meter used={storage.used} limit={storageLimit} format={(b) => `${toGb(b)} GB`} />
-                </Stat>
+                    value={storage.used === null ? '—' : storage.used < GB ? `${(storage.used / 1_048_576).toFixed(1)} MB` : `${toGb(storage.used)} GB`}
+                    hint="All files in your library"
+                />
 
                 <Stat label="Content updated" value={num(changed)} hint="Pages, posts and entries in this period">
                     <div className="flex flex-wrap gap-1.5">
@@ -86,8 +83,8 @@ export function TenantView({ plan, api, storage, content, webhooks, recent_chang
                 </Stat>
             </div>
 
-            {/* Visibilidad en buscadores (datos reportados por el frontend del cliente) */}
-            <SeoOverview seo={seo} />
+            {/* Visitas de los sitios conectados y análisis SEO */}
+            <SeoOverview seo={seo} team={team} />
 
             {/* Gráfica + contenido */}
             <div className="grid gap-4 lg:grid-cols-12">
@@ -156,10 +153,9 @@ export function TenantView({ plan, api, storage, content, webhooks, recent_chang
                                     <li key={r.id} className="glass-inset flex items-center gap-3 rounded-xl px-3 py-2.5">
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-medium">{r.title}</p>
-                                            <p className="text-xs text-muted-foreground">by {r.user}</p>
                                         </div>
                                         <Chip>{r.type}</Chip>
-                                        <span className="w-20 text-right text-xs text-muted-foreground tabular-nums">{r.at}</span>
+                                        <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">{r.at}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -174,7 +170,7 @@ export function TenantView({ plan, api, storage, content, webhooks, recent_chang
                 >
                     {webhooks.recent_failures.length === 0 ? (
                         <Empty icon={<CircleCheck className="size-5" style={{ color: 'var(--ok)' }} />}>
-                            Every delivery went through in this period.
+                            {webhooks.total === 0 ? 'No deliveries in this period.' : 'Every delivery went through in this period.'}
                         </Empty>
                     ) : (
                         <ul className="space-y-1.5">

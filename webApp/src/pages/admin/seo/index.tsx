@@ -63,7 +63,7 @@ export default function SeoIndex({ history, schemaTypes, dailyLimit, searchConso
             <Head title="SEO tools" />
             <div className="relative isolate -mt-[76px] min-h-full pt-[76px]">
                 <Ambient tone="tenant" />
-                <div className="mx-auto max-w-[1400px] space-y-6 p-6 pt-10 lg:p-8 lg:pt-12">
+                <div className="w-full space-y-6 p-4 pt-10 sm:p-6 sm:pt-10">
                     <Segmented label="SEO tool" value={tab} options={TABS} onChange={setTab} format={(t) => TAB_LABEL[t]} />
                     {tab === 'checker' && <Checker base={base} history={history} dailyLimit={dailyLimit} />}
                     {tab === 'content' && <ContentTool base={base} />}

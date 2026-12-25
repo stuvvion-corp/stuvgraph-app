@@ -85,12 +85,12 @@ export function AppSidebarHeader({
                             : 'border-transparent bg-transparent',
                     )}
                 >
-                    {/* Escritorio: pliega el menú. Va pegado al menú, fuera del contenedor centrado, para no flotar en pantallas anchas */}
+                    {/* Escritorio: pliega el menú y va pegado a él */}
                     <SidebarTrigger className="absolute left-2 top-3.5 z-10 hidden md:inline-flex" />
                     <div
                         className={cn(
-                            // El padding izquierdo reserva sitio al botón solo cuando el margen lateral no alcanza
-                            'mx-auto flex h-full min-h-14 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:px-6 md:flex-nowrap md:gap-4 md:py-0 md:pl-[clamp(2rem,calc(3rem-(100%-1400px)/2),3rem)] lg:pr-8',
+                            // El padding izquierdo reserva sitio al botón de plegar
+                            'flex h-full min-h-14 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:px-6 md:flex-nowrap md:gap-4 md:py-0 md:pl-12',
                             showTitle && !stuck && 'md:translate-y-6',
                         )}
                     >

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Empty, Legend, num, Panel, SegmentBar, Stat, StackedArea } from '@/components/glass';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Period, useLoad, type Call } from './shared';
+import { Period, pointLabel, useLoad, type Call } from './shared';
 
 type Totals = { views: number; visits: number };
 type Vital = { name: string; p75: number; rating: Rating; samples: number; good: number; fair: number; poor: number };
@@ -60,7 +60,7 @@ export function WebAnalytics({ call, onConnect }: { call: Call; onConnect: () =>
 }
 
 function Dashboard({ d }: { d: Web }) {
-    const label = (at: string) => new Date(at).toLocaleString(undefined, d.period === '30d' ? { day: 'numeric', month: 'short' } : d.period === '7d' ? { day: 'numeric', month: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+    const label = (at: string) => pointLabel(at, d.period);
     return (
         <>
             <div className="grid gap-4 sm:grid-cols-2">

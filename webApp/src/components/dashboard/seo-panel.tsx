@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Bot, CircleCheck, Gauge, Globe, Search, ShieldAlert, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Chip, Empty, Legend, Panel, StackedArea, num, toneFor } from '@/components/glass';
@@ -9,12 +10,14 @@ export interface SeoReport {
     pages: number;
     issues: { code: string; label: string; severity: string; count: number }[];
     worst_pages: { path: string; title: string | null; score: number; issues: number }[];
-    visits: number;
+    /** null si no se pueden consultar. */
+    visits: number | null;
     sources: { source: string; hits: number }[];
     engines: { name: string; hits: number }[];
-    bots: { name: string; kind: string; hits: number }[];
+    /** null si no se miden rastreadores. */
+    bots: { name: string; kind: string; hits: number }[] | null;
     top_pages: { path: string; hits: number }[];
-    series: { t: string; visits: number; bots: number }[];
+    series: { t: string; visits: number; bots?: number }[];
     vitals: { metrics: VitalMetric[]; passed: boolean | null };
     search_console?: SearchConsoleReport | null;
 }
@@ -116,7 +119,7 @@ export function VisibilityChart({ seo, height = 220 }: { seo: SeoReport; height?
             labels={seo.series.map((d) => d.t)}
             series={[
                 { name: 'Visits', color: 'var(--ok)', values: seo.series.map((d) => d.visits) },
-                { name: 'Crawlers', color: 'oklch(0.75 0.15 280)', values: seo.series.map((d) => d.bots) },
+                ...(seo.bots ? [{ name: 'Crawlers', color: 'oklch(0.75 0.15 280)', values: seo.series.map((d) => d.bots ?? 0) }] : []),
             ]}
         />
     );
@@ -141,46 +144,21 @@ function RankedList({ rows, empty, right }: { rows: { key: string; label: ReactN
     );
 }
 
-const SNIPPET = [
-    '// middleware.ts (Next.js) — en Nuxt usa un server middleware equivalente',
-    'export function middleware(req: NextRequest, event: NextFetchEvent) {',
-    '  event.waitUntil(fetch(`${process.env.CMS_URL}/api/v1/seo/collect`, {',
-    "    method: 'POST',",
-    "    headers: { Authorization: `Bearer ${process.env.CMS_KEY}`, 'Content-Type': 'application/json' },",
-    '    body: JSON.stringify({ events: [{',
-    '      path: req.nextUrl.pathname,',
-    "      referrer: req.headers.get('referer'),",
-    "      user_agent: req.headers.get('user-agent'),",
-    '      // page: { title, description, canonical, lang, h1_count, og_image } ← activa la auditoría SEO',
-    '      // vitals: { lcp, inp, cls, fcp, ttfb } ← medidos con la librería web-vitals y reenviados por tu servidor',
-    '    }] }),',
-    '  }));',
-    '}',
-].join('\n');
-
-function SetupGuide() {
+function SetupGuide({ team }: { team: string }) {
+    const link = 'font-medium text-foreground underline underline-offset-4';
     return (
-        <Panel icon={<Search className="size-4" />} title="Search visibility">
-            <div className="grid gap-4 lg:grid-cols-2">
-                <div className="space-y-3 text-sm text-muted-foreground">
-                    <p className="text-base font-medium text-foreground">Connect your frontend to see how your site performs in search.</p>
-                    <p>
-                        Because your site runs on your own frontend, send a small event per page view to your CMS. You get visits by source (search, AI
-                        assistants, social), which crawlers visit you (Googlebot, GPTBot, ClaudeBot…) and an SEO audit of what you really render.
-                    </p>
-                    <p>
-                        Use your existing API key. These events <span className="text-foreground">do not count</span> against your monthly API quota.
-                    </p>
-                </div>
-                <pre className="glass-inset select-all overflow-x-auto rounded-xl p-4 font-mono text-xs leading-relaxed">{SNIPPET}</pre>
-            </div>
+        <Panel icon={<Search className="size-4" />} title="Site visits and SEO">
+            <Empty icon={<Globe className="size-5" />}>
+                No data in this period yet. <Link href={`/${team}/observability?tab=sites`} className={link}>Connect a site</Link> to see its visits, or{' '}
+                <Link href={`/${team}/seo`} className={link}>check a page</Link> to see its SEO score.
+            </Empty>
         </Panel>
     );
 }
 
 /** Sección completa de visibilidad para el dashboard de un equipo. */
-export function SeoOverview({ seo }: { seo: SeoReport }) {
-    if (!seo.has_data) return <SetupGuide />;
+export function SeoOverview({ seo, team }: { seo: SeoReport; team: string }) {
+    if (!seo.has_data) return <SetupGuide team={team} />;
 
     return (
         <div className="space-y-4">
@@ -192,11 +170,11 @@ export function SeoOverview({ seo }: { seo: SeoReport }) {
                 <Panel
                     className="lg:col-span-8"
                     icon={<Search className="size-4" />}
-                    title="Search visibility"
-                    action={<Legend items={[{ label: 'Visits', color: 'var(--ok)' }, { label: 'Crawlers', color: 'oklch(0.75 0.15 280)' }]} />}
+                    title="Site visits"
+                    action={<Legend items={[{ label: 'Visits', color: 'var(--ok)' }, ...(seo.bots ? [{ label: 'Crawlers', color: 'oklch(0.75 0.15 280)' }] : [])]} />}
                 >
                     <p className="mb-3 text-3xl font-semibold tracking-tight tabular-nums">
-                        {num(seo.visits)} <span className="text-base font-normal text-muted-foreground">visits</span>
+                        {seo.visits === null ? '—' : num(seo.visits)} <span className="text-base font-normal text-muted-foreground">visits</span>
                     </p>
                     <VisibilityChart seo={seo} />
                     <div className="mt-4 flex flex-wrap gap-1.5">
@@ -213,15 +191,15 @@ export function SeoOverview({ seo }: { seo: SeoReport }) {
                     <div className="mb-4 flex items-center gap-4">
                         <ScoreRing score={seo.score} />
                         <p className="text-sm text-muted-foreground">
-                            Average across <span className="text-foreground tabular-nums">{num(seo.pages)}</span> pages audited from what your frontend renders.
+                            Average across <span className="text-foreground tabular-nums">{num(seo.pages)}</span> {seo.pages === 1 ? 'page' : 'pages'} checked in SEO tools.
                         </p>
                     </div>
-                    <IssuesList issues={seo.issues} />
+                    {seo.pages === 0 ? <Empty>No pages checked yet.</Empty> : <IssuesList issues={seo.issues} />}
                 </Panel>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
-                <Panel icon={<Bot className="size-4" />} title="Crawlers">
+            <div className={cn('grid gap-4', seo.bots ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
+                {seo.bots && <Panel icon={<Bot className="size-4" />} title="Crawlers">
                     <RankedList
                         empty="No crawler visits reported in this period."
                         rows={seo.bots.map((b) => ({
@@ -240,14 +218,14 @@ export function SeoOverview({ seo }: { seo: SeoReport }) {
                             ),
                         }))}
                     />
-                </Panel>
+                </Panel>}
 
                 <Panel icon={<Globe className="size-4" />} title="Top pages">
                     <RankedList empty="No visits reported in this period." rows={seo.top_pages.map((p) => ({ key: p.path, hits: p.hits, label: <span className="font-mono text-xs">{p.path}</span> }))} />
                 </Panel>
 
                 <Panel icon={<ShieldAlert className="size-4" />} title="Pages to fix">
-                    {seo.worst_pages.length === 0 ? (
+                    {seo.pages === 0 ? <Empty>No pages checked yet.</Empty> : seo.worst_pages.length === 0 ? (
                         <Empty icon={<CircleCheck className="size-5" style={{ color: 'var(--ok)' }} />}>Every audited page is in good shape.</Empty>
                     ) : (
                         <ul className="space-y-1.5">
@@ -349,7 +327,7 @@ export function VitalsPanel({ vitals }: { vitals: SeoReport['vitals'] }) {
         >
             {!hasData ? (
                 <Empty icon={<Gauge className="size-5" />}>
-                    Send <span className="font-mono text-xs">vitals</span> with your events to measure real-user LCP, INP, CLS, FCP and TTFB.
+                    No measurements in this period. They arrive when visitors leave a page of a connected site.
                 </Empty>
             ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

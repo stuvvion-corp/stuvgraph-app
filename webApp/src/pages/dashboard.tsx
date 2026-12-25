@@ -10,7 +10,7 @@ import { HeaderActions } from '@/components/page-header-slot';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
-const PERIODS = ['1h', '24h', '7d', '14d', '30d'] as const;
+const PERIODS = ['1h', '24h', '7d', '30d'] as const;
 type Period = (typeof PERIODS)[number];
 
 /**

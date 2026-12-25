@@ -1,7 +1,9 @@
 import { Head } from '@inertiajs/react';
+import { Activity, KeyRound, Route as RouteIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Empty, Legend, num, Panel, StackedArea, Stat } from '@/components/glass';
 import { cn } from '@/lib/utils';
-import { Period, useCall, useLoad, type Call } from './shared';
+import { Period, pointLabel, useCall, useLoad, type Call } from './shared';
 import { Sites, WebAnalytics } from './web';
 
 type Props = {
@@ -30,49 +32,79 @@ const Card = ({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 function Overview({ call }: { call: Call }) {
     const [period, setPeriod] = useState('24h');
     const { data: d, error } = useLoad(() => call('GET', 'overview', undefined, { period }), [period]);
-    if (error) return <p className="text-sm text-red-500">{error}</p>;
-    if (!d) return <p className="text-sm text-muted-foreground">Loading…</p>;
-    const t = d.totals;
-    const max = Math.max(...d.series.map((s: any) => Number(s.requests)), 1);
-    const delta = d.previous.requests ? Math.round(((t.requests - d.previous.requests) / d.previous.requests) * 100) : null;
+    const t = d?.totals;
+    const delta = d?.previous.requests ? Math.round(((t.requests - d.previous.requests) / d.previous.requests) * 100) : null;
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-end"><Period value={period} onChange={setPeriod} /></div>
-            <div className="grid gap-3 md:grid-cols-4">
-                <Card label="Requests" value={n(t.requests)} sub={delta === null ? '—' : `${delta >= 0 ? '+' : ''}${delta}% vs previous`} />
-                <Card label="Error rate (5xx)" value={`${t.error_rate}%`} sub={`${n(t.errors_5xx)} errors · ${n(t.errors_4xx)} 4xx`} />
-                <Card label="Latency p95" value={`${t.latency_ms.p95} ms`} sub={`p50 ${t.latency_ms.p50} · p99 ${t.latency_ms.p99}`} />
-                <Card label="Bandwidth" value={`${(t.bytes / 1048576).toFixed(1)} MB`} />
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">Requests made with your API keys. What you do in Studio is not counted.</p>
+                <Period value={period} onChange={setPeriod} />
             </div>
-            <div className="rounded-xl border p-4">
-                <div className="flex h-32 items-end gap-px">
-                    {d.series.map((s: any) => (
-                        <div key={s.t} title={`${s.t}: ${s.requests} req, ${s.errors} errors, p95 ${s.p95} ms`} className="flex h-full flex-1 flex-col justify-end">
-                            <div className="bg-red-500/80" style={{ height: `${(s.errors / max) * 100}%` }} />
-                            <div className="bg-emerald-500/70" style={{ height: `${((s.requests - s.errors) / max) * 100}%` }} />
-                        </div>
-                    ))}
-                </div>
-                {!t.requests && <p className="text-center text-sm text-muted-foreground">No requests in this period.</p>}
-            </div>
-            <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase text-muted-foreground"><tr><th>Route</th><th>Req</th><th>Error %</th><th>Avg</th><th>p95</th></tr></thead>
-                <tbody>
-                    {d.routes.map((r: any) => (
-                        <tr key={r.route + r.method} className="border-t">
-                            <td className="py-2 font-mono text-xs"><span className="mr-2 text-muted-foreground">{r.method}</span>{r.route}</td>
-                            <td>{n(r.requests)}</td>
-                            <td className={Number(r.error_rate) > 1 ? 'text-red-500' : ''}>{r.error_rate ?? 0}%</td>
-                            <td>{r.avg_ms} ms</td>
-                            <td>{r.p95} ms</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {!d && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
+            {d && (
+                <>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <Stat label="Requests" value={num(t.requests)} hint={delta === null ? 'No data in the previous period' : `${delta > 0 ? '+' : ''}${delta}% vs previous period`} />
+                        <Stat label="Server errors (5xx)" value={t.requests ? `${t.error_rate}%` : '—'} hint={`${num(t.errors_5xx)} server errors · ${num(t.errors_4xx)} client errors (4xx)`} />
+                        <Stat label="Response time (p95)" value={t.requests ? `${num(t.latency_ms.p95)} ms` : '—'} hint={t.requests ? `Average ${num(t.latency_ms.avg)} · p50 ${num(t.latency_ms.p50)} · p99 ${num(t.latency_ms.p99)} ms` : 'No requests in this period'} />
+                        <Stat label="Data sent" value={bytes(t.bytes)} hint="Size of the responses" />
+                    </div>
+                    <Panel icon={<Activity className="size-4" />} title="Requests" action={<Legend items={[{ label: 'Without server error', color: 'var(--ok)' }, ...(t.errors_5xx ? [{ label: 'Server errors', color: 'var(--bad)' }] : [])]} />}>
+                        {!t.requests ? <Empty>No requests in this period.</Empty> : (
+                            <StackedArea
+                                labels={d.series.map((s: any) => pointLabel(s.t, period))}
+                                series={[
+                                    { name: 'Without server error', color: 'var(--ok)', values: d.series.map((s: any) => s.requests - s.errors) },
+                                    ...(t.errors_5xx ? [{ name: 'Server errors', color: 'var(--bad)', values: d.series.map((s: any) => s.errors) }] : []),
+                                ]}
+                            />
+                        )}
+                    </Panel>
+                    <div className="grid gap-4 xl:grid-cols-3">
+                        <Panel className="xl:col-span-2" icon={<RouteIcon className="size-4" />} title="Endpoints">
+                            {d.routes.length === 0 ? <Empty>No requests in this period.</Empty> : (
+                                <Table head={['Endpoint', 'Requests', 'Server errors', 'Average', 'p95']}>
+                                    {d.routes.map((r: any) => (
+                                        <tr key={r.route + r.method} className="border-t">
+                                            <td className="break-all py-2 pr-4 font-mono text-xs"><span className="mr-2 text-muted-foreground">{r.method}</span>{r.route}</td>
+                                            <Num>{num(r.requests)}</Num>
+                                            <Num className={r.error_rate > 1 ? 'text-destructive' : ''}>{r.error_rate}%</Num>
+                                            <Num>{num(r.avg_ms)} ms</Num>
+                                            <Num>{num(r.p95)} ms</Num>
+                                        </tr>
+                                    ))}
+                                </Table>
+                            )}
+                        </Panel>
+                        <Panel icon={<KeyRound className="size-4" />} title="API keys">
+                            {d.consumers.length === 0 ? <Empty>No requests in this period.</Empty> : (
+                                <Table head={['Key', 'Requests', 'Server errors']}>
+                                    {d.consumers.map((c: any, i: number) => (
+                                        <tr key={i} className="border-t"><td className="py-2 pr-4">{c.credential ?? 'Deleted key'}</td><Num>{num(c.requests)}</Num><Num>{num(c.errors)}</Num></tr>
+                                    ))}
+                                </Table>
+                            )}
+                        </Panel>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Your plan keeps {num(d.retention_days)} days of history.</p>
+                </>
+            )}
         </div>
     );
 }
+
+const Num = ({ children, className }: { children: ReactNode; className?: string }) => <td className={cn('py-2 pl-4 text-right tabular-nums', className)}>{children}</td>;
+const Table = ({ head, children }: { head: string[]; children: ReactNode }) => (
+    <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+            <thead className="text-xs text-muted-foreground"><tr>{head.map((h, i) => <th key={h} className={cn('pb-2 font-normal', i === 0 ? 'text-left' : 'pl-4 text-right')}>{h}</th>)}</tr></thead>
+            <tbody>{children}</tbody>
+        </table>
+    </div>
+);
+const bytes = (v: number) => (v < 1024 ? `${v} B` : v < 1048576 ? `${(v / 1024).toFixed(1)} KB` : v < 1073741824 ? `${(v / 1048576).toFixed(1)} MB` : `${(v / 1073741824).toFixed(2)} GB`);
 
 function Waterfall({ log, trace }: { log: any; trace: any }) {
     const total = Math.max(log.duration_ms, 1);
@@ -103,12 +135,13 @@ function Logs({ call }: { call: Call }) {
     const [rows, setRows] = useState<any[]>([]);
     const [next, setNext] = useState<number | null>(null);
     const [detail, setDetail] = useState<any>(null);
+    const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState('');
 
     const load = (before?: number) =>
         call('GET', 'logs', undefined, { ...f, before_id: before, limit: 50 })
             .then((r) => { setRows(before ? (p) => [...p, ...r.data] : r.data); setNext(r.next_before_id); setError(''); })
-            .catch((e) => setError(e.message));
+            .catch((e) => setError(e.message)).finally(() => setLoaded(true));
 
     useEffect(() => { load(); /* eslint-disable-next-line */ }, [f]);
 
@@ -125,20 +158,26 @@ function Logs({ call }: { call: Call }) {
                 <Period value={f.period} onChange={(period) => setF({ ...f, period })} />
             </div>
             {error && <p className="text-sm text-red-500">{error}</p>}
+            {loaded && !error && rows.length === 0 && <Empty>No requests match in this period.</Empty>}
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
+                {rows.length > 0 && (
+                    <thead className="text-left text-xs text-muted-foreground"><tr>{['Time', 'Method', 'Endpoint', 'Status', 'Duration', 'API key'].map((h) => <th key={h} className="pb-2 pr-4 font-normal">{h}</th>)}</tr></thead>
+                )}
                 <tbody>
                     {rows.map((r) => (
                         <tr key={r.id} onClick={() => call('GET', `logs/${r.id}`).then(setDetail)} className="cursor-pointer border-t hover:bg-muted/30">
-                            <td className="py-2 text-xs text-muted-foreground">{new Date(r.created_at + 'Z').toLocaleTimeString()}</td>
-                            <td className="font-mono text-xs">{r.method}</td>
-                            <td className="font-mono text-xs">{r.route}</td>
-                            <td className={cn('font-mono', r.status >= 500 ? 'text-red-500' : r.status >= 400 ? 'text-amber-500' : 'text-emerald-500')}>{r.status}</td>
-                            <td>{r.duration_ms} ms</td>
+                            <td className="whitespace-nowrap py-2 pr-4 text-xs text-muted-foreground">{new Date(r.created_at + 'Z').toLocaleString()}</td>
+                            <td className="pr-4 font-mono text-xs">{r.method}</td>
+                            <td className="break-all pr-4 font-mono text-xs">{r.path}</td>
+                            <td className={cn('pr-4 font-mono', r.status >= 500 ? 'text-red-500' : r.status >= 400 ? 'text-amber-500' : 'text-emerald-500')}>{r.status}</td>
+                            <td className="whitespace-nowrap pr-4 tabular-nums">{num(r.duration_ms)} ms</td>
                             <td className="text-xs text-muted-foreground">{r.credential}</td>
                         </tr>
                     ))}
                 </tbody>
             </table>
+            </div>
             {next && <button className={btn} onClick={() => load(next)}>Load more</button>}
             {detail && (
                 <div className="fixed inset-y-0 right-0 z-50 w-full max-w-2xl overflow-auto border-l bg-background p-6 shadow-xl">
@@ -238,12 +277,12 @@ function Usage({ call, canManage }: { call: Call; canManage: boolean }) {
 
 export default function Observability({ canManage, dataBase, endpoints, tabs }: Props) {
     const call = useCall(dataBase);
-    const [tab, setTab] = useState<(typeof TABS)[number]>('overview');
+    const [tab, setTab] = useState<(typeof TABS)[number]>(() => tabs.find((t) => t === new URLSearchParams(window.location.search).get('tab')) ?? 'overview');
 
     return (
         <>
             <Head title="Observability" />
-            <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+            <div className="w-full space-y-6 p-4 sm:p-6">
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
                     <h1 className="text-3xl font-semibold tracking-tight">Observability</h1>
                     <p className="text-sm text-muted-foreground">Your API traffic and your sites' visits</p>

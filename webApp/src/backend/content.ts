@@ -45,6 +45,19 @@ export async function listAll(type: string, locale?: string, max = 2000): Promis
     return out;
 }
 
+/** Bytes de toda la biblioteca de medios; null si no se puede leer. */
+export async function mediaBytes(): Promise<number | null> {
+    let bytes = 0;
+    try {
+        for (let page = 1, seen = 0; ; page++) {
+            const r = await api.get<{ data: { attributes: { size: number } }[]; meta?: { page?: { total: number } } }>('api/v1/media', { 'page[size]': 100, 'page[number]': page });
+            bytes += r.data.reduce((s, m) => s + (m.attributes.size ?? 0), 0);
+            seen += r.data.length;
+            if (!r.data.length || seen >= (r.meta?.page?.total ?? 0)) return bytes;
+        }
+    } catch { return null; }
+}
+
 export async function getEntry(type: string, id: string, locale?: string): Promise<EntryRes> {
     return (await api.get<Doc<EntryRes>>(`api/v1/entries/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, undefined, locale)).data;
 }

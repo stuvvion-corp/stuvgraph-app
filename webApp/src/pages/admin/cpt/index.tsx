@@ -8,6 +8,9 @@ import {
     destroy as cptDestroy,
 } from '@/routes/admin/cpt/entries';
 import { EntryRow, FieldGroupMeta } from '@/types/page';
+import DataTable from '@/components/DataTable';
+import { DocStatus } from '@/components/admin/publish-status';
+import { Button } from '@/components/ui/button';
 
 interface Props {
     current_team: string;
@@ -45,110 +48,43 @@ export default function Index({
                         </p>
                     </div>
 
-                    <button
-                        onClick={() =>
-                            router.visit(
-                                cptCreate({
-                                    current_team: teamSlug,
-                                    cpt: cptSlug,
-                                }),
-                            )
-                        }
-                        className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-white"
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.visit(cptCreate({ current_team: teamSlug, cpt: cptSlug }))}
                     >
-                        <Plus className="w-4 h-4" />
+                        <Plus />
                         New Entry
-                    </button>
+                    </Button>
                 </div>
 
-                <div className="rounded-xl border overflow-hidden">
-                    <table className="w-full">
-                        <thead>
-                            <tr className="border-b bg-muted/40">
-                                <th className="p-4 text-left">
-                                    Title
-                                </th>
-
-                                <th className="p-4 text-left">
-                                    Status
-                                </th>
-
-                                <th className="p-4 text-left">
-                                    Slug
-                                </th>
-
-                                <th className="p-4 text-right">
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {entries.map((entry) => (
-                                <tr
-                                    key={entry.id}
-                                    className="border-b"
-                                >
-                                    <td className="p-4">
-                                        {entry.title}
-                                    </td>
-
-                                    <td className="p-4">
-                                        <span
-                                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${entry.status === 'published'
-                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-                                                }`}
-                                        >
-                                            {entry.status}
-                                        </span>
-                                    </td>
-
-                                    <td className="p-4 text-neutral-400">
-                                        {entry.slug}
-                                    </td>
-
-                                    <td className="p-4">
-                                        <div className="flex justify-end gap-2">
-                                            <button
-                                                onClick={() =>
-                                                    router.visit(
-                                                        cptEdit({
-                                                            current_team: teamSlug,
-                                                            cpt: cptSlug,
-                                                            entry: entry.id,
-                                                        }),
-                                                    )
-                                                }
-                                                title="Edit"
-                                            >
-                                                <Pencil className="w-4 h-4" />
-                                            </button>
-
-                                            <button
-                                                onClick={() => handleDelete(entry.id)}
-                                                title="Delete"
-                                            >
-                                                <Trash2 className="w-4 h-4 text-red-500" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-
-                            {entries.length === 0 && (
-                                <tr>
-                                    <td
-                                        colSpan={4}
-                                        className="p-8 text-center text-muted-foreground"
+                <DataTable
+                    data={entries}
+                    searchKey={(entry) => `${entry.title} ${entry.slug}`}
+                    columns={[
+                        { header: 'Title', accessor: (entry) => <span className="font-medium">{entry.title}</span> },
+                        { header: 'Status', accessor: (entry) => <DocStatus status={entry.status} /> },
+                        { header: 'Slug', accessor: (entry) => <span className="text-muted-foreground">{entry.slug}</span> },
+                        {
+                            header: 'Actions',
+                            accessor: (entry) => (
+                                <div className="flex justify-end gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        title="Edit"
+                                        onClick={() => router.visit(cptEdit({ current_team: teamSlug, cpt: cptSlug, entry: entry.id }))}
                                     >
-                                        No entries found.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                        <Pencil />
+                                    </Button>
+                                    <Button variant="ghost" size="icon-sm" title="Delete" onClick={() => handleDelete(entry.id)}>
+                                        <Trash2 className="text-destructive" />
+                                    </Button>
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
             </div>
         </>
     );

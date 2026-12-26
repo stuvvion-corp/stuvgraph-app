@@ -1,5 +1,9 @@
 package org.stuvvion.stuvgraph.app.di
 
+import org.stuvvion.stuvgraph.app.core.http.ApiResult
+import org.stuvvion.stuvgraph.app.core.http.callApi
+import io.ktor.client.request.get
+import kotlinx.serialization.Serializable
 import io.ktor.client.HttpClient
 import org.stuvvion.stuvgraph.app.core.auth.AuthApi
 import org.stuvvion.stuvgraph.app.core.auth.SessionManager
@@ -43,6 +47,13 @@ class AppContainer(
         projects.select(null)
     }
 
+    /** Nombre de la organización para el selector de equipos; null si Management no responde. */
+    suspend fun organizationName(): String? =
+        (cmsClient.callApi<TeamProfile> { get("${config.managementBaseUrl}/api/v1/tenant/me") } as? ApiResult.Success)?.value?.organizationName
+
     /** Fachada sin tipos avanzados de Kotlin para SwiftUI y React. */
     val facade: SessionFacade by lazy { SessionFacade(this) }
 }
+
+@Serializable
+private class TeamProfile(val organizationName: String? = null)

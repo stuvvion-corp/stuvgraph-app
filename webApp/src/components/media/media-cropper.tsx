@@ -74,7 +74,7 @@ export default function MediaCropper({
             open={open}
             onOpenChange={onClose}
         >
-            <DialogContent className="max-w-5xl">
+            <DialogContent className="sm:max-w-5xl">
                 <DialogHeader>
                     <DialogTitle>
                         Crop Image

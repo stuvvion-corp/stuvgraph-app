@@ -1,5 +1,6 @@
 package org.stuvvion.stuvgraph.app.navigation
 
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,6 +80,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     /** Salir del editor con cambios sin guardar pide confirmación, sea con «Volver» o con el menú. */
     fun leave(action: () -> Unit) { if (unsaved) leaving = action else action() }
 
+    val team by produceState<String?>(null, user.username) { value = container.organizationName() }
     AdaptiveShell(
         items = Route.entries.filter {
             when (it) {
@@ -93,7 +95,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             is Detail.Entries -> ({ detail = null })
             is Detail.Editor -> ({ leave { detail = if (d.type.kind == "SINGLE") null else Detail.Entries(d.type) } })
         },
-        username = user.username, onSignOut = { leave(onSignOut) },
+        username = user.username, team = team ?: "STUVVION", onSignOut = { leave(onSignOut) },
     ) {
         key(current?.id) {
             when (route) {

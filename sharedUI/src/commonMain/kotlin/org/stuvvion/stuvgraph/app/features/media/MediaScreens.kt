@@ -1,5 +1,7 @@
 package org.stuvvion.stuvgraph.app.features.media
 
+import org.stuvvion.stuvgraph.app.ui.wideDialog
+import org.stuvvion.stuvgraph.app.ui.WideDialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +82,7 @@ fun MediaScreen(cms: CmsApi, defaultLocale: String, permissions: CmsPermissions)
 
 /** Biblioteca del proyecto para elegir un archivo desde un campo; también permite subir uno nuevo. */
 @Composable
-fun MediaPickerDialog(cms: CmsApi, onlyImages: Boolean, onDismiss: () -> Unit, onPick: (Resource<MediaInfo>) -> Unit) = AlertDialog(
+fun MediaPickerDialog(cms: CmsApi, onlyImages: Boolean, onDismiss: () -> Unit, onPick: (Resource<MediaInfo>) -> Unit) = AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
     onDismissRequest = onDismiss, title = { Text("Elegir archivo") },
     text = { MediaGrid(cms, 0, canUpload = true, onlyImages, Modifier.height(460.dp), onPick) },
     confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },

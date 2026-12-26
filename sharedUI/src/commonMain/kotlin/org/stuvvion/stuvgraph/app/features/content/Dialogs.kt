@@ -2,6 +2,8 @@
 
 package org.stuvvion.stuvgraph.app.features.content
 
+import org.stuvvion.stuvgraph.app.ui.wideDialog
+import org.stuvvion.stuvgraph.app.ui.WideDialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -31,7 +33,7 @@ import kotlin.time.Instant
 
 /** Lista en un diálogo, con un encabezado fijo opcional. */
 @Composable
-internal fun ListDialog(title: String, onDismiss: () -> Unit, header: @Composable () -> Unit = {}, content: @Composable () -> Unit) = AlertDialog(
+internal fun ListDialog(title: String, onDismiss: () -> Unit, header: @Composable () -> Unit = {}, content: @Composable () -> Unit) = AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
     onDismissRequest = onDismiss, title = { Text(title) },
     text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -65,7 +67,7 @@ internal fun DateTimeDialog(title: String, value: String?, onDismiss: () -> Unit
     val time = rememberTimePickerState(local.substring(11, 13).toInt(), local.substring(14, 16).toInt(), is24Hour = true)
     val chosen = date
     if (chosen == null) DateDialog(local, onDismiss) { date = it }
-    else AlertDialog(
+    else AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = onDismiss, title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("$chosen, hora de Ecuador"); TimeInput(time) } },
         confirmButton = {
